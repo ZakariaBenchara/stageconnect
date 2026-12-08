@@ -1,4 +1,3 @@
-
 // Représente une référence vers une offre enregistrée en favori.
 class Favorite {
   final String offerId;
