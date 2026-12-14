@@ -23,7 +23,13 @@ class StageConnectApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => OffersProvider()),
-        ChangeNotifierProvider(create: (_) => FavoritesProvider()),
+        ChangeNotifierProxyProvider<OffersProvider, FavoritesProvider>(
+          create: (_) => FavoritesProvider(),
+          update: (_, offersProvider, favoritesProvider) {
+            favoritesProvider!.updateOffersProvider(offersProvider);
+            return favoritesProvider;
+          },
+        ),
         ChangeNotifierProvider(create: (_) => ApplicationsProvider()),
       ],
       child: MaterialApp(
@@ -57,10 +63,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: _screens),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
