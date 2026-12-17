@@ -5,7 +5,7 @@ enum ApplicationStatus {
   envoyee('Envoyée', Colors.blue),
   entretien('Entretien', Colors.orange),
   acceptee('Acceptée', Colors.green),
-  refusee('Refusee', Colors.red);
+  refusee('Refusée', Colors.red);
 
   final String label;
   final Color color;
