@@ -30,7 +30,11 @@ class StageConnectApp extends StatelessWidget {
             return favoritesProvider;
           },
         ),
-        ChangeNotifierProvider(create: (_) => ApplicationsProvider()),
+        ChangeNotifierProvider(
+          create: (context) => ApplicationsProvider(
+            offersProvider: context.read<OffersProvider>(),
+          ),
+        ),
       ],
       child: MaterialApp(
         title: 'StageConnect',
