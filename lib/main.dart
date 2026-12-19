@@ -62,7 +62,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final screens = [
       HomeScreen(onShowOffers: () => setState(() => _currentIndex = 1)),
       const OffersListScreen(),
-      const FavoritesScreen(),
+      FavoritesScreen(onSeeOffers: () => setState(() => _currentIndex = 1)),
       const ApplicationsTrackingScreen(),
     ];
 
