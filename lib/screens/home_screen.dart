@@ -8,7 +8,6 @@ import '../providers/favorites_provider.dart';
 import '../providers/offers_provider.dart';
 import '../routes.dart';
 import '../widgets/offer_card.dart';
-import 'login_screen.dart';
 
 const _ink = Color(0xff152445);
 const _muted = Color(0xff607099);

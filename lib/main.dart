@@ -3,17 +3,20 @@ import 'package:provider/provider.dart';
 
 import 'app_theme.dart';
 import 'providers/applications_provider.dart';
+import 'providers/auth_provider.dart';
+import 'providers/certifications_provider.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/offers_provider.dart';
-import 'providers/certifications_provider.dart';
+import 'providers/subscription_provider.dart';
 import 'routes.dart';
 import 'screens/applications_tracking_screen.dart';
+import 'screens/certifications_screen.dart';
+import 'screens/cv_gate_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/offers_list_screen.dart';
-import 'screens/certifications_screen.dart';
-import 'providers/auth_provider.dart';
 import 'screens/login_screen.dart';
+import 'screens/offers_list_screen.dart';
+
 void main() {
   runApp(const StageConnectApp());
 }
@@ -25,6 +28,7 @@ class StageConnectApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => OffersProvider()),
         ChangeNotifierProxyProvider<OffersProvider, FavoritesProvider>(
           create: (_) => FavoritesProvider(),
@@ -39,7 +43,7 @@ class StageConnectApp extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider(create: (_) => CertificationsProvider()),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
       ],
       child: MaterialApp(
         title: 'StageConnect',
@@ -76,6 +80,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       ),
       const ApplicationsTrackingScreen(),
       const CertificationsScreen(),
+      const CvGateScreen(),
     ];
 
     return ValueListenableBuilder<int>(
@@ -110,6 +115,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               icon: Icon(Icons.workspace_premium_outlined),
               selectedIcon: Icon(Icons.workspace_premium),
               label: 'Certifications',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.description_outlined),
+              selectedIcon: Icon(Icons.description),
+              label: 'Plus / CV',
             ),
           ],
         ),
