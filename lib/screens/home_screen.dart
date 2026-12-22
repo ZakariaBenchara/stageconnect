@@ -71,21 +71,22 @@ class HomeScreen extends StatelessWidget {
                             ],
                           ),
                         ),
+                        // adding logout 
+                        const SizedBox(width: 12,),
                         Container(
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: _line),
                           ),
                           child: IconButton(
-                            tooltip: 'Notifications',
-                            onPressed: () {},
-                            icon: const Icon(
-                              Icons.notifications_none_rounded,
-                              color: _ink,
+                            tooltip: 'Se déconnecter', 
+                            icon: const Icon(Icons.logout_rounded,color: _ink,),
+                            onPressed: (){
+                              context.read<AuthProvider>().logout();
+                            },
                             ),
-                          ),
-                        ),
+                        )
                       ],
                     ),
                     const SizedBox(height: 20),

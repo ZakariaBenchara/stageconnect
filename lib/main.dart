@@ -60,54 +60,59 @@ class MainNavigationShell extends StatefulWidget {
 }
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
-  int _currentIndex = 0;
+  @override
+  void initState() {
+    super.initState();
+    MainTabs.current.value = MainTabs.home;
+  }
 
   @override
   Widget build(BuildContext context) {
     final screens = [
-      HomeScreen(onShowOffers: () => setState(() => _currentIndex = 1)),
+      HomeScreen(onShowOffers: () => MainTabs.current.value = MainTabs.offers),
       const OffersListScreen(),
-      FavoritesScreen(onSeeOffers: () => setState(() => _currentIndex = 1)),
+      FavoritesScreen(
+        onSeeOffers: () => MainTabs.current.value = MainTabs.offers,
+      ),
       const ApplicationsTrackingScreen(),
       const CertificationsScreen(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Accueil',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.work_outline),
-            selectedIcon: Icon(Icons.work),
-            label: 'Offres',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.favorite_border),
-            selectedIcon: Icon(Icons.favorite),
-            label: 'Favoris',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
-            selectedIcon: Icon(Icons.assignment),
-            label: 'Suivi',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.workspace_premium_outlined),
-            selectedIcon: Icon(Icons.workspace_premium),
-            label: 'Certifications',
-          ),
-        ],
+    return ValueListenableBuilder<int>(
+      valueListenable: MainTabs.current,
+      builder: (context, index, _) => Scaffold(
+        body: IndexedStack(index: index, children: screens),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: (i) => MainTabs.current.value = i,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Accueil',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.work_outline),
+              selectedIcon: Icon(Icons.work),
+              label: 'Offres',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.favorite_border),
+              selectedIcon: Icon(Icons.favorite),
+              label: 'Favoris',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.assignment_outlined),
+              selectedIcon: Icon(Icons.assignment),
+              label: 'Suivi',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.workspace_premium_outlined),
+              selectedIcon: Icon(Icons.workspace_premium),
+              label: 'Certifications',
+            ),
+          ],
+        ),
       ),
     );
   }
