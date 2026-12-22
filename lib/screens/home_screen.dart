@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:stageconnect/providers/auth_provider.dart';
 
 import '../models/application_status.dart';
 import '../providers/applications_provider.dart';
@@ -7,6 +8,7 @@ import '../providers/favorites_provider.dart';
 import '../providers/offers_provider.dart';
 import '../routes.dart';
 import '../widgets/offer_card.dart';
+import 'login_screen.dart';
 
 const _ink = Color(0xff152445);
 const _muted = Color(0xff607099);
@@ -21,6 +23,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AuthProvider>().currentUser;
+    final userName = user?.name ?? 'Utilisateur';
     final offers = context.watch<OffersProvider>();
     final recent = offers.recentOffers(3);
     final favorites = context.watch<FavoritesProvider>();
@@ -46,12 +50,12 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Bonjour Achraf',
+                                'Bonjour $userName',
                                 style: TextStyle(
                                   fontSize: 25,
                                   fontWeight: FontWeight.w800,

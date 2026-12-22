@@ -5,12 +5,15 @@ import 'app_theme.dart';
 import 'providers/applications_provider.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/offers_provider.dart';
+import 'providers/certifications_provider.dart';
 import 'routes.dart';
 import 'screens/applications_tracking_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/offers_list_screen.dart';
-
+import 'screens/certifications_screen.dart';
+import 'providers/auth_provider.dart';
+import 'screens/login_screen.dart';
 void main() {
   runApp(const StageConnectApp());
 }
@@ -35,13 +38,15 @@ class StageConnectApp extends StatelessWidget {
             offersProvider: context.read<OffersProvider>(),
           ),
         ),
+        ChangeNotifierProvider(create: (_) => CertificationsProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
       ],
       child: MaterialApp(
         title: 'StageConnect',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         onGenerateRoute: AppRoutes.onGenerateRoute,
-        home: const MainNavigationShell(),
+        home: const LoginScreen(),
       ),
     );
   }
@@ -64,6 +69,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       const OffersListScreen(),
       FavoritesScreen(onSeeOffers: () => setState(() => _currentIndex = 1)),
       const ApplicationsTrackingScreen(),
+      const CertificationsScreen(),
     ];
 
     return Scaffold(
@@ -95,6 +101,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             icon: Icon(Icons.assignment_outlined),
             selectedIcon: Icon(Icons.assignment),
             label: 'Suivi',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.workspace_premium_outlined),
+            selectedIcon: Icon(Icons.workspace_premium),
+            label: 'Certifications',
           ),
         ],
       ),
