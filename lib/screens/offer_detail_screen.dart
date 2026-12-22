@@ -188,9 +188,8 @@ class OfferDetailScreen extends StatelessWidget {
                             ),
                           ),
                           onPressed: hasActiveApplication
-                              ? () => Navigator.of(context)
-                              .pushNamed(AppRoutes.tracking)
-                              : () => Navigator.of(context).pushNamed(
+                            ? () => MainTabs.show(context, MainTabs.tracking)
+                            : () => Navigator.of(context).pushNamed(
                             AppRoutes.applicationForm,
                             arguments:
                             ApplicationFormArgs(offerId: offer.id),

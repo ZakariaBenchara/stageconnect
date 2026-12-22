@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:stageconnect/screens/applications_tracking_screen.dart';
 
 import '../main.dart';
 import '../models/demo_user.dart';
@@ -51,8 +52,14 @@ class LoginScreenState extends State<LoginScreen> {
         body: Center(child: CircularProgressIndicator(color: _teal)),
       );
     }
-    if (auth.currentUser?.role == UserRole.candidate) {
+    // fixing the problem of login for the entreprise and the condidate 
+
+    final role = auth.currentUser?.role;
+    if (role == UserRole.candidate) {
       return const MainNavigationShell();
+    }
+    if (role==UserRole.company) {
+      return const ApplicationsTrackingScreen(isCompany:true);
     }
 
     return Scaffold(

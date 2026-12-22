@@ -7,6 +7,7 @@ import '../models/application.dart';
 import '../models/application_status.dart';
 import '../providers/application_exception.dart';
 import '../providers/applications_provider.dart';
+import '../providers/auth_provider.dart';
 import '../providers/offers_provider.dart';
 import '../routes.dart';
 import '../widgets/empty_state.dart';
@@ -37,7 +38,12 @@ String _formatDate(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class ApplicationsTrackingScreen extends StatefulWidget {
-  const ApplicationsTrackingScreen({super.key});
+  final bool isCompany;
+
+  const ApplicationsTrackingScreen({
+    super.key,
+    this.isCompany = false,
+  });
 
   @override
   State<ApplicationsTrackingScreen> createState() =>
@@ -86,7 +92,7 @@ class _ApplicationsTrackingScreenState
 
     _showSnack('Statut : ${newStatus.label}');
 
-    if (newStatus == ApplicationStatus.acceptee) {
+    if (newStatus == ApplicationStatus.acceptee && !widget.isCompany) {
       final kind = title.toUpperCase().startsWith('PFE') ? 'PFE' : 'stage';
       _congratsTimer?.cancel();
       setState(() => _congratsMessage = 'Ton $kind chez $company est confirmé.');
@@ -186,6 +192,8 @@ class _ApplicationsTrackingScreenState
   Widget build(BuildContext context) {
     final provider = context.watch<ApplicationsProvider>();
     final offers = context.watch<OffersProvider>();
+    final companyName =
+        context.watch<AuthProvider>().currentUser?.name ?? 'Entreprise';
 
     final visible = provider.applications
         .where((a) => _filter == null || a.status == _filter)
@@ -199,14 +207,55 @@ class _ApplicationsTrackingScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Suivi',
-                style: TextStyle(
-                  color: _ink,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
+              if (widget.isCompany)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Candidatures reçues',
+                            style: TextStyle(
+                              color: _ink,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Espace $companyName',
+                            style: const TextStyle(color: _muted, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _line),
+                      ),
+                      child: IconButton(
+                        tooltip: 'Se déconnecter',
+                        icon: const Icon(Icons.logout_rounded, color: _ink),
+                        onPressed: () {
+                          context.read<AuthProvider>().logout();
+                        },
+                      ),
+                    ),
+                  ],
+                )
+              else
+                const Text(
+                  'Suivi',
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
               const SizedBox(height: 12),
               if (_congratsMessage != null) ...[
                 _CongratsBanner(message: _congratsMessage!),
@@ -262,6 +311,7 @@ class _ApplicationsTrackingScreenState
                             application: app,
                             company: offer?.company ?? 'Offre introuvable',
                             title: offer?.title ?? app.offerId,
+                            isCompany: widget.isCompany,
                             onChangeStatus: (s) => _changeStatus(
                               app,
                               s,
@@ -270,6 +320,19 @@ class _ApplicationsTrackingScreenState
                             ),
                             onEdit: () => _edit(app),
                             onDelete: () => _confirmDelete(app),
+                            onOpen: widget.isCompany
+                                ? null
+                                : () {
+                                    if (offer == null) {
+                                      _showSnack('Cette offre n\'existe plus.');
+                                      return;
+                                    }
+                                    Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.offerDetail,
+                                      arguments: app.offerId,
+                                    );
+                                  },
                           );
                         },
                       ),
@@ -283,6 +346,14 @@ class _ApplicationsTrackingScreenState
 
   Widget _buildEmpty(ApplicationsProvider provider) {
     if (provider.totalApplications == 0) {
+      if (widget.isCompany) {
+        return const EmptyState(
+          icon: Icons.inbox_outlined,
+          title: 'Aucune candidature reçue',
+          message:
+              'Les candidatures envoyées par les candidats apparaîtront ici.',
+        );
+      }
       return EmptyState(
         icon: Icons.check_box_outlined,
         title: '',
@@ -423,17 +494,21 @@ class _ApplicationCard extends StatelessWidget {
   final Application application;
   final String company;
   final String title;
+  final bool isCompany;
   final ValueChanged<ApplicationStatus> onChangeStatus;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onOpen;
 
   const _ApplicationCard({
     required this.application,
     required this.company,
     required this.title,
+    required this.isCompany,
     required this.onChangeStatus,
     required this.onEdit,
     required this.onDelete,
+    required this.onOpen,
   });
 
   static const _actionLabels = {
@@ -447,6 +522,8 @@ class _ApplicationCard extends StatelessWidget {
     final allowed =
         ApplicationsProvider.transitions[application.status] ?? const {};
     final notes = application.notes.trim();
+    final showButtons = !isCompany ||
+        _actionLabels.keys.any((target) => allowed.contains(target));
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -458,29 +535,33 @@ class _ApplicationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(company, style: const TextStyle(color: _muted)),
-                    const SizedBox(height: 2),
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: isCompany ? null : onOpen,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(company, style: const TextStyle(color: _muted)),
+                      const SizedBox(height: 2),
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              StatusChip(status: application.status),
-            ],
+                const SizedBox(width: 8),
+                StatusChip(status: application.status),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           _StatusStepper(status: application.status),
@@ -490,26 +571,37 @@ class _ApplicationCard extends StatelessWidget {
             '${notes.isEmpty ? '' : ' · $notes'}',
             style: const TextStyle(color: _muted),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final target in _actionLabels.keys)
-                if (allowed.contains(target))
+          if (showButtons) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (isCompany)
+                  for (final target in _actionLabels.keys)
+                    if (allowed.contains(target))
+                      _ActionButton(
+                        label: _actionLabels[target]!,
+                        color: target == ApplicationStatus.refusee
+                            ? _red
+                            : _green,
+                        onPressed: () => onChangeStatus(target),
+                      ),
+                if (!isCompany) ...[
                   _ActionButton(
-                    label: _actionLabels[target]!,
-                    color: target == ApplicationStatus.refusee ? _red : _green,
-                    onPressed: () => onChangeStatus(target),
+                    label: 'Modifier',
+                    color: _ink,
+                    onPressed: onEdit,
                   ),
-              _ActionButton(label: 'Modifier', color: _ink, onPressed: onEdit),
-              _ActionButton(
-                label: 'Supprimer',
-                color: _red,
-                onPressed: onDelete,
-              ),
-            ],
-          ),
+                  _ActionButton(
+                    label: 'Supprimer',
+                    color: _red,
+                    onPressed: onDelete,
+                  ),
+                ],
+              ],
+            ),
+          ],
         ],
       ),
     );

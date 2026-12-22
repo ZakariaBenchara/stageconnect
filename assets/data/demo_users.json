@@ -12,12 +12,5 @@
     "password": "demo123",
     "role": "company",
     "name": "Tech Maroc"
-  },
-  {
-    "id": "candidate-2",
-    "email": "med.elhaddad07@gmail.com",
-    "password": "demo123",
-    "role": "candidate",
-    "name": "Mohamed el haddad"
   }
 ]
