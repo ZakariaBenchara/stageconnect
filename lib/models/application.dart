@@ -47,4 +47,21 @@ class Application {
   @override
   String toString() =>
       'Application(id: $id, offerId: $offerId, status: ${status.label})';
+  
+  factory Application.fromJson(Map<String, dynamic> json) => Application(
+    id: json['id'] as String,
+    offerId: json['offerId'] as String,
+    date: DateTime.parse(json['date'] as String),
+    status: ApplicationStatus.values.byName(json['status'] as String),
+    notes: json['notes'] as String,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'offerId': offerId,
+    'date': date.toIso8601String(),
+    'status': status.name,
+    'notes': notes,
+  };
+
 }

@@ -17,6 +17,8 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/offers_list_screen.dart';
 
+import 'widgets/lagune.dart';
+
 void main() {
   runApp(const StageConnectApp());
 }
@@ -49,6 +51,22 @@ class StageConnectApp extends StatelessWidget {
         title: 'StageConnect',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
+        builder: (context, child) => ColoredBox(
+          color: const Color(0xffe4f0eb),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(color: Color(0x101a5448), blurRadius: 40),
+                  ],
+                ),
+                child: ClipRect(child: child),
+              ),
+            ),
+          ),
+        ),
         onGenerateRoute: AppRoutes.onGenerateRoute,
         home: const LoginScreen(),
       ),
@@ -75,9 +93,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     final screens = [
       HomeScreen(onShowOffers: () => MainTabs.current.value = MainTabs.offers),
       const OffersListScreen(),
-      FavoritesScreen(
-        onSeeOffers: () => MainTabs.current.value = MainTabs.offers,
-      ),
+      FavoritesScreen(onSeeOffers: () => MainTabs.current.value = MainTabs.offers),
       const ApplicationsTrackingScreen(),
       const CertificationsScreen(),
       const CvGateScreen(),
@@ -87,41 +103,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       valueListenable: MainTabs.current,
       builder: (context, index, _) => Scaffold(
         body: IndexedStack(index: index, children: screens),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) => MainTabs.current.value = i,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Accueil',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.work_outline),
-              selectedIcon: Icon(Icons.work),
-              label: 'Offres',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.favorite_border),
-              selectedIcon: Icon(Icons.favorite),
-              label: 'Favoris',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.assignment_outlined),
-              selectedIcon: Icon(Icons.assignment),
-              label: 'Suivi',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.workspace_premium_outlined),
-              selectedIcon: Icon(Icons.workspace_premium),
-              label: 'Certifications',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.description_outlined),
-              selectedIcon: Icon(Icons.description),
-              label: 'Plus / CV',
-            ),
-          ],
+        bottomNavigationBar: LaguneNavigation(
+          index: index,
+          onSelect: (selection) => MainTabs.current.value = selection,
         ),
       ),
     );

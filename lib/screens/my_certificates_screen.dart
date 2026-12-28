@@ -1,3 +1,7 @@
+import '../app_theme.dart';
+import '../widgets/lagune.dart';
+import '../widgets/empty_state.dart';
+
 import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
@@ -8,11 +12,6 @@ import '../models/certification.dart';
 import '../providers/auth_provider.dart';
 import '../providers/certifications_provider.dart';
 
-const _ink = Color(0xff152445);
-const _muted = Color(0xff607099);
-const _teal = Color(0xff087b8b);
-const _mist = Color(0xffedf2f8);
-
 class MyCertificatesScreen extends StatelessWidget {
   const MyCertificatesScreen({super.key});
   @override
@@ -22,75 +21,111 @@ class MyCertificatesScreen extends StatelessWidget {
         ? const <CertificateRecord>[]
         : context.watch<CertificationsProvider>().certificatesFor(user.id);
     return Scaffold(
-      backgroundColor: _mist,
-      appBar: AppBar(
-        backgroundColor: _mist,
-        foregroundColor: _ink,
-        title: const Text(
-          'Mes certificats',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: certs.isEmpty
-          ? const Center(child: Text('Aucun certificat obtenu pour le moment.'))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              children: certs
-                  .map(
-                    (c) => Card(
-                      color: Colors.white,
-                      elevation: 0,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: const BorderSide(color: Color(0xffdce4f1)),
-                      ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xffddf2f4),
-                          child: Icon(
-                            Icons.workspace_premium_rounded,
-                            color: _teal,
-                          ),
-                        ),
-                        title: Text(c.certificationTitle),
-                        subtitle: Text(
-                          '${c.score}% • ${_date(c.obtainedAt)}\nID ${c.id}',
-                          style: const TextStyle(color: _muted, height: 1.5),
-                        ),
-                        isThreeLine: true,
-                        trailing: IconButton(
-                          tooltip: 'Télécharger PDF',
-                          icon: const Icon(
-                            Icons.download_rounded,
-                            color: _teal,
-                          ),
-                          onPressed: () => _download(c),
-                        ),
-                        onTap: () => showDialog<void>(
-                          context: context,
-                          builder: (d) => AlertDialog(
-                            title: const Text('Vérification locale'),
-                            content: Text(
-                              'Identifiant : ${c.id}\nTitulaire : ${c.candidateName}\nCertification : ${c.certificationTitle}\nScore : ${c.score}%\nDate : ${_date(c.obtainedAt)}\n\nEn mode démonstration, cet identifiant est vérifiable uniquement sur cet appareil.',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(d),
-                                child: const Text('Fermer'),
+      appBar: const PageBar('Mes certificats'),
+      body: SafeArea(
+        child: certs.isEmpty
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: EmptyState(
+                    icon: Icons.workspace_premium_outlined,
+                    title: 'Aucun certificat',
+                    message:
+                        'Réussis un quiz pour retrouver ton certificat ici.',
+                  ),
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                children: [
+                  for (final c in certs)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: Lagune.panel(),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (d) => AlertDialog(
+                              scrollable: true,
+                              icon: const Icon(
+                                Icons.verified_outlined,
+                                size: 32,
                               ),
-                            ],
+                              title: const Text('Vérification locale'),
+                              content: Text(
+                                'Identifiant : ${c.id}\nTitulaire : ${c.candidateName}\nCertification : ${c.certificationTitle}\nScore : ${c.score}%\nDate : ${_date(c.obtainedAt)}\n\nEn mode démonstration, cet identifiant est vérifiable uniquement sur cet appareil.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(d),
+                                  child: const Text('Fermer'),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          child: Padding(
+                            padding: const EdgeInsets.all(17),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    const CircleAvatar(
+                                      radius: 22,
+                                      backgroundColor: Lagune.mint,
+                                      child: Icon(
+                                        Icons.workspace_premium_outlined,
+                                        color: Lagune.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 11),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _date(c.obtainedAt),
+                                            style: Lagune.eyebrow,
+                                          ),
+                                          Text(
+                                            c.certificationTitle,
+                                            style: Lagune.item,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    BadgeLabel('${c.score} %'),
+                                  ],
+                                ),
+                                const SizedBox(height: 13),
+                                Text(
+                                  '${c.candidateName} · ${c.id}',
+                                  style: Lagune.caption,
+                                ),
+                                const SizedBox(height: 14),
+                                OutlinedButton.icon(
+                                  onPressed: () => _download(c),
+                                  icon: const Icon(
+                                    Icons.download_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Télécharger PDF'),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  )
-                  .toList(),
-            ),
+                ],
+              ),
+      ),
     );
   }
 
@@ -103,9 +138,11 @@ class MyCertificatesScreen extends StatelessWidget {
             width: double.infinity,
             padding: const pw.EdgeInsets.all(36),
             decoration: pw.BoxDecoration(
+              color: const PdfColor.fromInt(0xfffffdf6),
+              borderRadius: pw.BorderRadius.circular(20),
               border: pw.Border.all(
-                color: const PdfColor(0.12, 0.25, 0.55),
-                width: 3,
+                color: const PdfColor.fromInt(0xff007768),
+                width: 2,
               ),
             ),
             child: pw.Column(
@@ -116,14 +153,16 @@ class MyCertificatesScreen extends StatelessWidget {
                   style: pw.TextStyle(
                     fontSize: 16,
                     fontWeight: pw.FontWeight.bold,
-                    color: const PdfColor(0.12, 0.25, 0.55),
+                    color: const PdfColor.fromInt(0xff007768),
                   ),
                 ),
                 pw.SizedBox(height: 24),
                 pw.Text(
                   'CERTIFICAT DE RÉUSSITE',
                   style: pw.TextStyle(
-                    fontSize: 24,
+                    fontSize: 22,
+                    letterSpacing: 1.4,
+                    color: const PdfColor.fromInt(0xff007768),
                     fontWeight: pw.FontWeight.bold,
                   ),
                 ),
@@ -136,7 +175,8 @@ class MyCertificatesScreen extends StatelessWidget {
                 pw.Text(
                   c.candidateName,
                   style: pw.TextStyle(
-                    fontSize: 26,
+                    fontSize: 28,
+                    color: const PdfColor.fromInt(0xff093e37),
                     fontWeight: pw.FontWeight.bold,
                   ),
                 ),

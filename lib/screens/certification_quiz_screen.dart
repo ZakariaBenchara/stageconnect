@@ -1,16 +1,14 @@
 import 'dart:async';
 
+import '../app_theme.dart';
+import '../widgets/lagune.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/certification.dart';
 import '../providers/certifications_provider.dart';
 import 'my_certificates_screen.dart';
-
-const _ink = Color(0xff152445);
-const _muted = Color(0xff607099);
-const _teal = Color(0xff087b8b);
-const _mist = Color(0xffedf2f8);
 
 class CertificationQuizScreen extends StatefulWidget {
   final Certification certification;
@@ -55,134 +53,151 @@ class _CertificationQuizScreenState extends State<CertificationQuizScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: _mist,
-    appBar: AppBar(
-      backgroundColor: _mist,
-      foregroundColor: _ink,
-      title: Text(widget.certification.title),
-      automaticallyImplyLeading: false,
-      actions: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Center(
-            child: Text(
-              '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-              style: const TextStyle(color: _ink, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
-      ],
+    appBar: PageBar(
+      'Quiz',
+      back: false,
+      action: BadgeLabel(
+        '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+        icon: Icons.timer_outlined,
+      ),
     ),
     body: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: _ink,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${widget.certification.questions.length} questions • ${widget.certification.durationMinutes} minutes',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: LinearProgressIndicator(
-                  value: seconds / (widget.certification.durationMinutes * 60),
-                  minHeight: 8,
-                  backgroundColor: Colors.white24,
-                  color: const Color(0xff8bd2d8),
-                ),
-              ),
-            ],
-          ),
+        Text(widget.certification.title.toUpperCase(), style: Lagune.eyebrow),
+        const SizedBox(height: 5),
+        Text(
+          '${widget.certification.questions.length} questions · ${widget.certification.durationMinutes} minutes',
+          style: Lagune.title,
         ),
         const SizedBox(height: 12),
+        LinearProgressIndicator(
+          value: seconds / (widget.certification.durationMinutes * 60),
+          minHeight: 7,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        const SizedBox(height: 10),
         Text(
           'Réponds aux questions avant la fin du temps.',
-          style: const TextStyle(color: _muted, fontSize: 14),
+          style: Lagune.caption,
         ),
         ...widget.certification.questions.asMap().entries.map((entry) {
           final i = entry.key;
           final q = entry.value;
           final selected = answers[q.id] ?? <String>{};
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            color: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: Color(0xffdce4f1)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${i + 1}. ${q.text}',
-                    style: const TextStyle(
-                      color: _ink,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+          final multi = q.type == 'multiple_choice';
+          Widget choice(String option, Widget tile) {
+            final checked = selected.contains(option);
+            final letter = String.fromCharCode(65 + q.options.indexOf(option));
+            return Container(
+              margin: const EdgeInsets.only(top: 9),
+              decoration: Lagune.panel(
+                radius: 14,
+                color: checked ? Lagune.mint : Colors.white,
+                border: checked ? Lagune.primary : Lagune.line,
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTileTheme(
+                  contentPadding: const EdgeInsets.only(left: 13, right: 8),
+                  minLeadingWidth: 30,
+                  horizontalTitleGap: 10,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      tile,
+                      Positioned(
+                        left: 12,
+                        child: IgnorePointer(
+                          child: Container(
+                            alignment: Alignment.center,
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: checked
+                                  ? Lagune.primary
+                                  : Lagune.background,
+                            ),
+                            child: Text(
+                              letter,
+                              style: Lagune.button.copyWith(
+                                color: checked ? Colors.white : Lagune.muted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 25),
+              Text(
+                'Question ${i + 1} / ${widget.certification.questions.length}',
+                style: Lagune.eyebrow,
+              ),
+              const SizedBox(height: 7),
+              Text(q.text, style: Lagune.title),
+              const SizedBox(height: 6),
+              Text(
+                multi ? 'Plusieurs réponses possibles' : 'Une seule réponse',
+                style: Lagune.caption,
+              ),
+              const SizedBox(height: 6),
+              if (multi)
+                ...q.options.map(
+                  (option) => choice(
+                    option,
+                    CheckboxListTile(
+                      contentPadding: const EdgeInsets.only(left: 54, right: 9),
+                      title: Text(option, style: Lagune.button),
+                      value: selected.contains(option),
+                      onChanged: (v) => setState(() {
+                        final next = {...selected};
+                        v == true ? next.add(option) : next.remove(option);
+                        answers[q.id] = next;
+                      }),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  if (q.type == 'multiple_choice')
-                    ...q.options.map(
-                      (option) => CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(option),
-                        value: selected.contains(option),
-                        onChanged: (v) => setState(() {
-                          final next = {...selected};
-                          v == true ? next.add(option) : next.remove(option);
-                          answers[q.id] = next;
-                        }),
-                      ),
-                    )
-                  else
-                    RadioGroup<String>(
-                      groupValue: selected.firstOrNull,
-                      onChanged: (v) => setState(() => answers[q.id] = {v!}),
-                      child: Column(
-                        children: q.options
-                            .map(
-                              (option) => RadioListTile<String>(
-                                contentPadding: EdgeInsets.zero,
-                                dense: true,
-                                title: Text(option),
-                                value: option,
+                )
+              else
+                RadioGroup<String>(
+                  groupValue: selected.firstOrNull,
+                  onChanged: (v) => setState(() => answers[q.id] = {v!}),
+                  child: Column(
+                    children: q.options
+                        .map(
+                          (option) => choice(
+                            option,
+                            RadioListTile<String>(
+                              controlAffinity: ListTileControlAffinity.trailing,
+                              contentPadding: const EdgeInsets.only(
+                                left: 54,
+                                right: 9,
                               ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+                              title: Text(option, style: Lagune.button),
+                              value: option,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+            ],
           );
         }),
         const SizedBox(height: 12),
-        FilledButton(
+        FilledButton.icon(
           onPressed: submitting ? null : _submit,
-          style: FilledButton.styleFrom(
-            backgroundColor: _teal,
-            padding: const EdgeInsets.symmetric(vertical: 15),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: const Text('Soumettre mes réponses'),
+          iconAlignment: IconAlignment.end,
+          icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+          label: const Text('Soumettre mes réponses'),
         ),
       ],
     ),
@@ -204,6 +219,38 @@ class _CertificationQuizScreenState extends State<CertificationQuizScreen> {
         context: context,
         barrierDismissible: false,
         builder: (d) => AlertDialog(
+          scrollable: true,
+          icon: Center(
+            child: SizedBox.square(
+              dimension: 112,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 8,
+                      backgroundColor: Lagune.line,
+                      color: Lagune.primary,
+                      value: result.score / 100,
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        result.passed
+                            ? Icons.emoji_events_outlined
+                            : Icons.track_changes_rounded,
+                        color: Lagune.primary,
+                        size: 28,
+                      ),
+                      Text('${result.score} %', style: Lagune.title),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
           title: Text(
             result.passed ? 'Certification réussie !' : 'Quiz terminé',
           ),

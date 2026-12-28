@@ -17,22 +17,21 @@ class ApplicationFormArgs {
   });
 }
 
-// navigation
-class MainTabs{
+abstract final class MainTabs {
   static const int home = 0;
-  static const int offers = 1 ;
+  static const int offers = 1;
   static const int favorites = 2;
-  static int tracking = 3;
-  static int certifications = 4;
+  static const int tracking = 3;
+  static const int certifications = 4;
+  static const int cv = 5;
 
   static final ValueNotifier<int> current = ValueNotifier<int>(home);
 
-  static void show(BuildContext context,int index){
+  static void show(BuildContext context, int index) {
     current.value = index;
-    Navigator.of(context).popUntil((route)=>route.isFirst);
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 }
-
 class AppRoutes {
   static const String home = '/';
   static const String offersList = '/offers';

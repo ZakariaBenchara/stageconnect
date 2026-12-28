@@ -22,9 +22,41 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
     - assets/data/certifications.json
     - assets/data/demo_users.json
+    - assets/lagune/flight.png
+    - assets/lagune/avatar.png
+    - assets/lagune/mark.png
+    - assets/lagune/company_0.png
+    - assets/lagune/company_1.png
+    - assets/lagune/company_2.png
+    - assets/lagune/company_3.png
+    - assets/lagune/company_4.png
+    - assets/lagune/OFL.txt
+  fonts:
+    - family: DM Sans
+      fonts:
+        - asset: assets/lagune/DMSans-400.ttf
+          weight: 400
+        - asset: assets/lagune/DMSans-500.ttf
+          weight: 500
+        - asset: assets/lagune/DMSans-600.ttf
+          weight: 600
+        - asset: assets/lagune/DMSans-700.ttf
+          weight: 700
+        - asset: assets/lagune/DMSans-800.ttf
+          weight: 800
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/icons/app_icon.png"
+  adaptive_icon_background: "#D9F4EA"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0

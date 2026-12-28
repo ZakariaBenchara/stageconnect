@@ -1,3 +1,6 @@
+import '../app_theme.dart';
+import '../widgets/lagune.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -56,7 +59,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.check_circle, size: 48),
+        scrollable: true,
+        icon: const Center(
+          child: CircleAvatar(
+            backgroundColor: Lagune.mint,
+            radius: 39,
+            child: Icon(Icons.check_rounded, size:41, color:Lagune.primary),
+          ),
+        ),
         title: const Text('Paiement accepté'),
         content: Text('Votre abonnement ${widget.plan.label.toLowerCase()} '
             'est actif.'),
@@ -93,10 +103,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             LengthLimitingTextInputFormatter(digits),
           ],
         ],
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
+        decoration: InputDecoration(labelText: label),
       ),
     );
   }
@@ -106,7 +113,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     return PopScope(
       canPop: !_processing,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Paiement')),
+        appBar: const PageBar('Paiement'),
         body: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -114,15 +121,76 @@ class _PaymentScreenState extends State<PaymentScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Abonnement ${widget.plan.label.toLowerCase()} : '
-                      '${widget.plan.price} DH',
-                  style: Theme.of(context).textTheme.titleLarge,
+                const Text('Récapitulatif', style: Lagune.heading),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(21),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Lagune.dark, Lagune.primary],
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Brand(color: Colors.white),
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.credit_card_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      const Text(
+                        '••••   ••••   ••••   4242',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: .85,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Premium · ${widget.plan.label}',
+                              style: Lagune.button.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${widget.plan.price} DH',
+                            style: Lagune.item.copyWith(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 4),
-                const Text('Simulation : aucune somme n’est débitée. '
-                    'N’entrez pas une vraie carte.\n'
-                    'Carte de test : 4242 4242 4242 4242'),
+                const SizedBox(height: 16),
+                const InfoBox(
+                  icon: Icons.shield_outlined,
+                  child: Text(
+                    'Simulation sans débit. N’entre pas de vraie carte.\nCarte de test  ·  4242 4242 4242 4242',
+                  ),
+                ),
                 const SizedBox(height: 20),
                 _field(
                   label: 'Nom sur la carte',
