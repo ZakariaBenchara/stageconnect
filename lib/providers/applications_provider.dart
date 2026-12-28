@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:collection';
 import '../models/application.dart';
 import '../models/application_status.dart';
 import 'offers_provider.dart';
 import 'application_exception.dart';
+import 'dart:convert';
 class ApplicationsProvider extends ChangeNotifier {
   final OffersProvider _offersProvider;
 
@@ -13,7 +15,63 @@ class ApplicationsProvider extends ChangeNotifier {
 
   ApplicationsProvider({
     required this._offersProvider,
-  });
+  }){
+    ready = _load();
+  }
+
+  static const _storageKey = 'applications_v1';
+
+  late final Future<void> ready;
+
+  static Application _fromJson(Map<String, dynamic> json) => Application(
+    id: json['id'] as String,
+    offerId: json['offerId'] as String,
+    date: DateTime.parse(json['date'] as String),
+    status: ApplicationStatus.values.byName(json['status'] as String),
+    notes: json['notes'] as String,
+  );
+
+  // Conversion Application vers JSON.
+  static Map<String, dynamic> _toJson(Application app) => {
+    'id': app.id,
+    'offerId': app.offerId,
+    'date': app.date.toIso8601String(),
+    'status': app.status.name,
+    'notes': app.notes,
+  };
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final source = prefs.getString(_storageKey);
+      if (source == null) return;
+      final saved = (jsonDecode(source) as List)
+          .map((e) => _fromJson(e as Map<String, dynamic>))
+          .toList();
+      _applications.insertAll(0, saved);
+      for (final app in saved) {
+        final number = int.tryParse(app.id.replaceFirst('APP-', '')) ?? 0;
+        if (number >= _nextId) _nextId = number + 1;
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Chargement des candidatures impossible : $e');
+    }
+  }
+
+  Future<void> _save() async {
+    // Évite d'écraser les données avant leur chargement.
+    await ready;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _storageKey,
+        jsonEncode(_applications.map(_toJson).toList()),
+      );
+    } catch (e) {
+      debugPrint('Sauvegarde des candidatures impossible : $e');
+    }
+  }
 
   UnmodifiableListView<Application> get applications =>
       UnmodifiableListView(_applications);
@@ -66,7 +124,7 @@ class ApplicationsProvider extends ChangeNotifier {
 
     _applications.add(application);
     notifyListeners();
-
+    _save();
     return application;
   }
 
@@ -89,6 +147,7 @@ class ApplicationsProvider extends ChangeNotifier {
     );
 
     notifyListeners();
+    _save();
   }
 
   void changeStatus({
@@ -116,6 +175,7 @@ class ApplicationsProvider extends ChangeNotifier {
     );
 
     notifyListeners();
+    _save();
   }
 
   static const Map<ApplicationStatus, Set<ApplicationStatus>> transitions = {
@@ -142,5 +202,6 @@ class ApplicationsProvider extends ChangeNotifier {
 
     _applications.removeAt(index);
     notifyListeners();
+    _save();
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../app_theme.dart';
 
 class FilterBar extends StatelessWidget {
   final List<String> domains;
@@ -52,9 +53,9 @@ class _ChoiceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xff152445);
-    const teal = Color(0xff087b8b);
-    const line = Color(0xffdce4f1);
+    const ink = Lagune.ink;
+    const teal = Lagune.primary;
+    const line = Lagune.line;
 
     return SizedBox(
       height: 40,
@@ -74,10 +75,10 @@ class _ChoiceRow extends StatelessWidget {
             side: BorderSide(color: selected ? teal : line),
             selectedColor: teal,
             backgroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 9),
             labelStyle: TextStyle(
               color: selected ? Colors.white : ink,
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
           );

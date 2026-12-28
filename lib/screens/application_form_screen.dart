@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../app_theme.dart';
+import '../widgets/lagune.dart';
+
 import '../models/internship_offer.dart';
 import '../providers/application_exception.dart';
 import '../providers/applications_provider.dart';
@@ -19,12 +22,6 @@ class ApplicationFormScreen extends StatefulWidget {
 }
 
 class _ApplicationFormScreenState extends State<ApplicationFormScreen> {
-  static const _background = Color(0xffeef2f7);
-  static const _ink = Color(0xff152445);
-  static const _muted = Color(0xff607099);
-  static const _teal = Color(0xff0b7a8a);
-  static const _line = Color(0xffdce4f1);
-  static const _error = Color(0xffa52835);
   static const int _maxNotes = 300;
 
   final _dateController = TextEditingController();
@@ -124,7 +121,7 @@ class _ApplicationFormScreenState extends State<ApplicationFormScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          backgroundColor: _error,
+          backgroundColor: Lagune.red,
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
           shape: RoundedRectangleBorder(
@@ -170,216 +167,113 @@ class _ApplicationFormScreenState extends State<ApplicationFormScreen> {
     }
   }
 
-  InputDecoration _decoration({String? hint, required bool hasError}) {
-    OutlineInputBorder border(Color color, [double width = 1]) =>
-        OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: color, width: width),
-        );
-
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: _muted),
-      filled: true,
-      fillColor: _submitting ? const Color(0xfff8fafc) : Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      enabledBorder: border(hasError ? _error : _line),
-      focusedBorder: border(hasError ? _error : _teal, 1.5),
-      disabledBorder: border(_line),
-    );
-  }
-
-  Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: _ink,
-        fontSize: 14,
-        fontWeight: FontWeight.w800,
-      ),
-    ),
-  );
-
-  Widget _small(String text, {Color color = _muted}) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Text(text, style: TextStyle(color: color, fontSize: 12)),
-  );
-
   @override
   Widget build(BuildContext context) {
-    final dateError = _dateError;
-    final notesError = _notesError;
+    final pad = Lagune.inset(context);
 
     return Scaffold(
-      backgroundColor: _background,
+      appBar: PageBar(_isEdit ? 'Modifier' : 'Postuler'),
       body: SafeArea(
-        child: Column(
+        child: ListView(
+          padding:  EdgeInsets.fromLTRB(pad, 12, pad, 24),
+          keyboardDismissBehavior:
+          ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
-            _buildHeader(context),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                keyboardDismissBehavior:
-                ScrollViewKeyboardDismissBehavior.onDrag,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildOfferCard(),
-                    const SizedBox(height: 20),
-                    _label('Date de candidature'),
-                    TextField(
-                      controller: _dateController,
-                      enabled: !_submitting,
-                      readOnly: true,
-                      onTap: _pickDate,
-                      style: const TextStyle(color: _ink, fontSize: 16),
-                      decoration: _decoration(
-                        hint: 'Choisis une date',
-                        hasError: dateError != null,
-                      ),
-                    ),
-                    if (dateError != null) _small(dateError, color: _error),
-                    const SizedBox(height: 16),
-                    _label('Notes (${_notesController.text.length}/$_maxNotes)'),
-                    TextField(
-                      controller: _notesController,
-                      enabled: !_submitting,
-                      minLines: 3,
-                      maxLines: 3,
-                      onChanged: (_) => setState(() {}),
-                      style: const TextStyle(color: _ink, fontSize: 16),
-                      decoration: _decoration(
-                        hint: 'Contact, remarques...',
-                        hasError: notesError != null,
-                      ),
-                    ),
-                    if (notesError != null)
-                      _small(notesError, color: _error)
-                    else
-                      _small('Facultatif: contact, remarques.'),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: Lagune.panel(),
+              child: Row(
+                children: [
+                  if (_offer != null) ...[
+                    CompanyMark(_offer!.id),
+                    const SizedBox(width: 12),
                   ],
-                ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          (_offer?.company ?? '—').toUpperCase(),
+                          style: Lagune.eyebrow,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _offer?.title ?? 'Offre introuvable',
+                          style: Lagune.item,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            _buildSubmitButton(),
+             const SizedBox(height: 24),
+            Text(
+              _isEdit ? 'Ta candidature' : 'Nouvelle candidature',
+              style: Lagune.heading.copyWith(fontSize: 27),
+            ),
+            const SizedBox(height: 24),
+            const Text('Date de candidature', style: Lagune.button),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _dateController,
+              enabled: !_submitting,
+              readOnly: true,
+              onTap: _pickDate,
+              decoration: InputDecoration(
+                hintText: 'Choisis une date',
+                suffixIcon: const Icon(Icons.calendar_today_outlined, size: 19),
+                errorText: _dateError,
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text('Message pour l’entreprise', style: Lagune.button),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _notesController,
+              enabled: !_submitting,
+              minLines: 3,
+              maxLines: 3,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Contact, remarques...',
+                errorText: _notesError,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Facultatif', style: Lagune.caption),
+                Text(
+                  '${_notesController.text.length} / $_maxNotes',
+                  style: Lagune.caption,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: _submitting ? null : _submit,
+              icon: Icon(
+                _isEdit ? Icons.check_rounded : Icons.send_outlined,
+                size: 18,
+              ),
+              label: Text(
+                _submitting
+                    ? 'Envoi en cours...'
+                    : _isEdit
+                    ? 'Enregistrer les modifications'
+                    : 'Envoyer la candidature',
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Démo locale · Visible dans l’espace entreprise de cette session.',
+              style: Lagune.caption,
+              textAlign: TextAlign.center,
+            ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Row(
-        children: [
-          Material(
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: _line),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => Navigator.of(context).maybePop(),
-              child: const SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(
-                  Icons.chevron_left_rounded,
-                  color: _ink,
-                  size: 26,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            _isEdit ? 'Modifier la candidature' : 'Nouvelle candidature',
-            style: const TextStyle(color: _muted, fontSize: 14),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOfferCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14152445),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _offer?.company ?? '—',
-            style: const TextStyle(color: _muted, fontSize: 14),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            _offer?.title ?? 'Offre introuvable',
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSubmitButton() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: _teal.withValues(alpha: _submitting ? 0.1 : 0.25),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: _teal,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: _teal.withValues(alpha: 0.55),
-              disabledForegroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            onPressed: _submitting ? null : _submit,
-            child: Text(
-              _submitting
-                  ? 'Envoi en cours...'
-                  : _isEdit
-                  ? 'Enregistrer les modifications'
-                  : 'Envoyer la candidature',
-            ),
-          ),
         ),
       ),
     );

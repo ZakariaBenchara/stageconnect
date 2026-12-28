@@ -1,3 +1,6 @@
+import '../app_theme.dart';
+import '../widgets/lagune.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,29 +14,24 @@ class FavoritesScreen extends StatelessWidget {
 
   final VoidCallback? onSeeOffers;
 
-  static const _background = Color(0xffeef2f7);
-  static const _ink = Color(0xff152445);
-
   @override
   Widget build(BuildContext context) {
     final favorites = context.watch<FavoritesProvider>();
     final offers = favorites.favoriteOffers;
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: Lagune.background,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: Text(
-                'Favoris',
-                style: TextStyle(
-                  color: _ink,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20,22,20,17),
+              child: Row(
+                children: [
+                  const Expanded(child: Text('Favoris', style: Lagune.heading)),
+                  BadgeLabel('${offers.length}'),
+                ],
               ),
             ),
             Expanded(
@@ -54,7 +52,7 @@ class FavoritesScreen extends StatelessWidget {
                 ),
               )
                   : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 itemCount: offers.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {

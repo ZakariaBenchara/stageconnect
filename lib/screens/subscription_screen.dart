@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../app_theme.dart';
+import '../widgets/lagune.dart';
+
 import '../providers/subscription_provider.dart';
 import 'payment_screen.dart';
 
@@ -23,9 +26,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final scheme = Theme.of(context).colorScheme;
     final selected = plan == _selected;
     return Card(
-      color: selected ? scheme.primaryContainer : null,
+      margin: const EdgeInsets.only(bottom: 12),
+      color: selected ? scheme.primaryContainer :Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(17),
         side: BorderSide(
           color: selected ? scheme.primary : scheme.outlineVariant,
           width: selected ? 2 : 1,
@@ -37,13 +41,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           selected ? Icons.radio_button_checked : Icons.radio_button_off,
           color: scheme.primary,
         ),
-        title: Text(plan.label),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        title: Text(plan.label, style: Lagune.item),
         subtitle: Text(
-          plan == Plan.yearly ? 'Vous économisez 99 DH' : 'Payé chaque mois',
+          plan == Plan.yearly ? '99 DH d’économie par an' : 'Payé chaque mois',
         ),
         trailing: Text(
           '${plan.price} DH',
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Lagune.item,
         ),
       ),
     );
@@ -51,32 +56,42 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('StageConnect Premium')),
+      appBar: const PageBar('Premium', back:false),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Icon(Icons.workspace_premium,
-                size: 64, color: theme.colorScheme.primary),
-            const SizedBox(height: 12),
-            Text(
-              'Abonnez-vous pour créer votre CV',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall,
+            const FlightBanner(
+              heading: 'Ton CV sur\nmesure',
+              label: 'STAGECONNECT +',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 22),
             for (final b in _benefits)
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.check_circle,
-                    color: theme.colorScheme.primary),
-                title: Text(b),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 13),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 20,
+                      color: Lagune.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        b,
+                        style: Lagune.button.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             for (final p in Plan.values) _planCard(p),
-            const SizedBox(height: 20),
+            const SizedBox(height: 5),
             FilledButton(
               onPressed: () => Navigator.push(
                 context,
@@ -85,6 +100,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 ),
               ),
               child: Text('Continuer vers le paiement (${_selected.price} DH)'),
+            ),
+            const SizedBox(height: 11),
+            const Text(
+              'Abonnement de démonstration',
+              textAlign: TextAlign.center,
+              style: Lagune.caption,
             ),
           ],
         ),

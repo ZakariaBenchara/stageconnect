@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../app_theme.dart';
 
 import '../providers/favorites_provider.dart';
 import '../providers/offers_provider.dart';
@@ -8,11 +9,6 @@ import '../widgets/empty_state.dart';
 import '../widgets/filter_bar.dart';
 import '../widgets/offer_card.dart';
 
-const _ink = Color(0xff152445);
-const _muted = Color(0xff607099);
-const _teal = Color(0xff087b8b);
-const _line = Color(0xffdce4f1);
-const _mist = Color(0xffedf2f8);
 
 class OffersListScreen extends StatefulWidget {
   const OffersListScreen({super.key});
@@ -60,7 +56,7 @@ class _OffersListScreenState extends State<OffersListScreen> {
         : '${offers.selectedDuration} mois';
 
     return Scaffold(
-      backgroundColor: _mist,
+      backgroundColor: Lagune.background,
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
@@ -74,18 +70,13 @@ class _OffersListScreenState extends State<OffersListScreen> {
                   children: [
                     Row(
                       children: [
-                        if (Navigator.canPop(context))
+                        if (ModalRoute.of(context)?.canPop ?? false)
                           const Padding(
                             padding: EdgeInsets.only(right: 8),
                             child: BackButton(),
                           ),
-                        const Text(
-                          'Offres',
-                          style: TextStyle(
-                            color: _ink,
-                            fontSize: 25,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        const Expanded(
+                          child: Text('Offres de stage', style: Lagune.heading),
                         ),
                       ],
                     ),
@@ -96,10 +87,10 @@ class _OffersListScreenState extends State<OffersListScreen> {
                       onTapOutside: (_) => FocusScope.of(context).unfocus(),
                       decoration: InputDecoration(
                         hintText: 'Titre ou entreprise',
-                        hintStyle: const TextStyle(color: _muted),
+                        hintStyle: const TextStyle(color: Lagune.muted),
                         prefixIcon: const Icon(
                           Icons.search_rounded,
-                          color: _muted,
+                          color: Lagune.muted,
                         ),
                         suffixIcon: offers.searchQuery?.isEmpty ?? true
                             ? null
@@ -113,13 +104,13 @@ class _OffersListScreenState extends State<OffersListScreen> {
                         filled: true,
                         fillColor: Colors.white,
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: _line),
+                          borderRadius: BorderRadius.circular(28),
+                          borderSide: const BorderSide(color: Lagune.line),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(28),
                           borderSide: const BorderSide(
-                            color: _teal,
+                            color: Lagune.primary,
                             width: 1.5,
                           ),
                         ),
@@ -148,9 +139,9 @@ class _OffersListScreenState extends State<OffersListScreen> {
                     Text(
                       '${results.length} offre${results.length > 1 ? 's' : ''}',
                       style: const TextStyle(
-                        color: _muted,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        color: Lagune.muted,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 10),

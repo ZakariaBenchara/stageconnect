@@ -1,62 +1,42 @@
 class Experience {
-  final String role;
-  final String company;
-  final String period;
-  const Experience({required this.role, required this.company, this.period = ''});
+  final String role, company, period;
+  final List<String> missions = [];
+  Experience({required this.role, required this.company, this.period = ''});
 }
 
 class Education {
-  final String degree;
-  final String school;
-  final String detail;
+  final String degree, school, detail;
   const Education({required this.degree, this.school = '', this.detail = ''});
 }
 
 class Cv {
-  String name = '';
-  String title = '';
-  String objective = '';
-  String email = '';
-  String phone = '';
-  String city = '';
+  String name = '', title = '', objective = '', email = '', phone = '', city = '';
   bool shortSummary = false;
   bool showProjects = true;
   final List<Experience> experiences = [];
   final List<Education> educations = [];
-  final List<String> skills = [];
-  final List<String> projects = [];
-  final List<String> languages = [];
+  final List<String> skills = [], projects = [], languages = [];
+
+  String link = '', motivation = '';
+  String pending = ''; // question en attente
+  final Set<String> asked = {};
+  final List<String> qualities = [], certifications = [], activities = [], interests = [];
 
   String get displayName => name.isEmpty ? '[Votre nom]' : name;
-
   String get contactLine =>
-      [email, phone, city].where((e) => e.isNotEmpty).join('  |  ');
+      [email, phone, city, link].where((e) => e.isNotEmpty).join('  |  ');
 
+  /// Profil court : qui je suis, ce que je cherche, pourquoi.
+  /// Il ne répète pas les autres rubriques.
   String get summaryText {
-    if (title.isEmpty &&
-        educations.isEmpty &&
-        objective.isEmpty &&
-        experiences.isEmpty &&
-        skills.isEmpty) {
-      return '';
-    }
-    final parts = <String>[];
-    var first = title.isEmpty ? 'Candidat motivé' : title;
-    if (educations.isNotEmpty) {
+    var intro = title;
+    if (intro.isNotEmpty && educations.isNotEmpty) {
       final e = educations.first;
-      if (e.school.isNotEmpty) first += ' à ${e.school}';
-      if (e.detail.isNotEmpty) first += ' (${e.detail})';
+      if (e.detail.isNotEmpty) intro += ' en ${e.detail}';
+      if (e.school.isNotEmpty) intro += ' à ${e.school}';
     }
-    parts.add('$first.');
-    if (objective.isNotEmpty) parts.add('$objective.');
-    if (experiences.isNotEmpty) {
-      final e = experiences.first;
-      parts.add('Expérience : ${e.role.toLowerCase()} chez ${e.company}.');
-    }
-    if (skills.isNotEmpty) {
-      parts.add('Compétences clés : ${skills.take(3).join(', ')}.');
-    }
-    return shortSummary ? parts.take(2).join(' ') : parts.join(' ');
+    final parts = [intro, objective, if (!shortSummary) motivation];
+    return parts.where((p) => p.isNotEmpty).map((p) => '$p.').join(' ');
   }
 
   Cv copy() {
@@ -66,9 +46,15 @@ class Cv {
       ..objective = objective
       ..email = email
       ..phone = phone
+      ..link = link
+      ..motivation = motivation
       ..city = city
       ..shortSummary = shortSummary
       ..showProjects = showProjects;
+    c.qualities.addAll(qualities);
+    c.certifications.addAll(certifications);
+    c.activities.addAll(activities);
+    c.interests.addAll(interests);
     c.experiences.addAll(experiences);
     c.educations.addAll(educations);
     c.skills.addAll(skills);
@@ -79,467 +65,440 @@ class Cv {
 }
 
 class Update {
-  final List<String> understood = [];
-  final List<String> actions = [];
+  final List<String> understood = [], actions = [];
   List<String> missing = [];
   String? hint;
-  int skillsAdded = 0;
-  int projectsAdded = 0;
-  int languagesAdded = 0;
-
+  String? question;
   bool get changed => understood.isNotEmpty || actions.isNotEmpty;
 }
 
 // ---------- Outils ----------
 
-String _cap(String s) =>
-    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+const _from = 'àâäéèêëîïôöùûüç’';
+const _to = "aaaeeeeiioouuuc'";
 
-String _titleCase(String s) => s.split(' ').map(_cap).join(' ');
+/// Minuscules sans accents, de même longueur que l'original.
+String _norm(String s) => s.split('').map((c) {
+  final low = c.toLowerCase();
+  final x = low.length == 1 ? low : c;
+  final i = _from.indexOf(x);
+  return i < 0 ? x : _to[i];
+}).join();
 
-bool _addUnique(List<String> list, String item) {
-  if (item.isEmpty) return false;
-  if (list.any((e) => e.toLowerCase() == item.toLowerCase())) return false;
-  list.add(item);
+String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+const _vocab = [
+  'appelle', 'étudiant', 'ingénieur', 'compétences', 'maîtrise', 'développé',
+  'développement', 'entreprise', 'société', 'recherche', 'cherche', 'travaillé',
+  'anglais', 'français', 'université', 'licence', 'application', 'connais',
+];
+
+/// Vrai si les deux mots diffèrent d'une seule faute de frappe.
+bool _oneTypo(String a, String b) {
+  if (a == b || (a.length - b.length).abs() > 1) return false;
+  var i = 0;
+  while (i < a.length && i < b.length && a[i] == b[i]) {
+    i++;
+  }
+  if (a.length > b.length) return a.substring(i + 1) == b.substring(i);
+  if (a.length < b.length) return a.substring(i) == b.substring(i + 1);
+  if (a.substring(i + 1) == b.substring(i + 1)) return true;
+  return i + 1 < a.length &&
+      a[i] == b[i + 1] &&
+      a[i + 1] == b[i] &&
+      a.substring(i + 2) == b.substring(i + 2);
+}
+
+String _fixTypos(String text) =>
+    text.replaceAllMapped(RegExp(r'[A-Za-zÀ-ÿ]{6,}'), (m) {
+      final w = _norm(m[0]!);
+      for (final v in _vocab) {
+        final n = _norm(v);
+        if (w != '${n}s' && w != '${n}e' && '${w}s' != n && _oneTypo(w, n)) return v;
+      }
+      return m[0]!;
+    });
+
+const _tech = {
+  'flutter': 'Flutter', 'dart': 'Dart', 'python': 'Python', 'java': 'Java',
+  'javascript': 'JavaScript', 'typescript': 'TypeScript', 'react': 'React',
+  'node.js': 'Node.js', 'nodejs': 'Node.js', 'php': 'PHP', 'laravel': 'Laravel',
+  'sql': 'SQL', 'mysql': 'MySQL', 'mongodb': 'MongoDB', 'git': 'Git',
+  'github': 'GitHub', 'docker': 'Docker', 'linux': 'Linux', 'html': 'HTML',
+  'css': 'CSS', 'c++': 'C++', 'c#': 'C#', 'kotlin': 'Kotlin', 'swift': 'Swift',
+  'firebase': 'Firebase', 'figma': 'Figma', 'excel': 'Excel',
+  'django': 'Django', 'angular': 'Angular', 'tensorflow': 'TensorFlow',
+};
+
+/// Début d'une idée : permet de comprendre un texte sans ponctuation.
+final _markers = <String, RegExp>{
+  'name': RegExp(r"\b(je m'? ?ap+el+e|mon nom est|moi c'est|my name is|nom ?:)"),
+  'study': RegExp(r"\b(je suis|j'etudie|je fais mes etudes|etudiante? )"),
+  'exp': RegExp(r"\b(j'ai (fait|effectue|passe|eu) (un |mon )?(stage|alternance)|j'ai travaille|j'ai bosse|stage (chez|a) )"),
+  'goal': RegExp(r"\b(je (re)?cherche|je veux|je souhaite|j'aimerais|a la recherche d)"),
+  'skills': RegExp(r"\b((mes )?competences?|je maitrise|je connais|je sais|j'utilise|skills)\b"),
+  'project': RegExp(r"\b(j'ai (aussi )?(developpe|cree|realise|concu|code)|(mon |un )?projets? ?:|mon projet)"),
+  'lang': RegExp(r"\b(je parle|(mes )?langues?)\b"),
+  'quality': RegExp(r"\b((mes )?qualites|soft skills)\b"),
+  'cert': RegExp(r"\b((j'ai )?(une |des )?(mes )?certifications?|certifie)\b"),
+  'activity': RegExp(r"\b((je suis )?membre|benevole|(mes )?activites)\b"),
+  'interest': RegExp(r"\b(j'aime\b|(mes )?loisirs|(mes )?centres? d'interets?|passionnee? (de|par))"),
+  'home': RegExp(r"\b(j'habite|je vis|je reside)\b"),
+};
+
+const _stop = r"(?=\s+(?:pendant|durant|pour|en|de|depuis|ou|et|je|j'|comme|a)\b|\s+\d|[,.;!?\n]|$)";
+
+/// Cherche dans le texte normalisé, mais renvoie le texte d'origine.
+String? _grab(String s, String pattern) {
+  final m = RegExp(pattern).firstMatch(_norm(s));
+  if (m == null) return null;
+  final head = m[0]!.length - m[1]!.length;
+  final v = s.substring(m.start + head, m.end).trim();
+  return v.isEmpty ? null : v;
+}
+
+List<(String, String)> _segments(String text) {
+  final out = <(String, String)>[];
+  for (final sentence in text.split(RegExp(r'(?<=[.!?;])\s+|\n+'))) {
+    final n = _norm(sentence);
+    final cuts = <(int, String)>[
+      for (final e in _markers.entries)
+        for (final m in e.value.allMatches(n)) (m.start, e.key),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    for (var i = 0; i < cuts.length; i++) {
+      // « je suis à la recherche » est un objectif, pas des études.
+      final end = i + 1 < cuts.length ? cuts[i + 1].$1 : sentence.length;
+      final part = sentence.substring(cuts[i].$1, end).trim();
+      out.add((cuts[i].$2, part.replaceAll(RegExp(r'([,.;!?]|\s+et( aussi)?)+$'), '')));
+    }
+  }
+  return out;
+}
+
+// ---------- Analyse ----------
+
+const _questions = {
+  'name': 'Quel est votre nom complet ?',
+  'email': 'Quelle est votre adresse e-mail ?',
+  'education': 'Dans quel établissement étudiez-vous ?',
+  'skills': 'Quelles sont vos compétences techniques ?',
+  'experience': 'Avez-vous fait un stage ? Dans quelle entreprise ? (ou « non »)',
+  'mission': 'Pendant ce stage, qu’avez-vous réalisé concrètement ?',
+  'project': 'Décrivez un projet : que fait-il et avec quels outils ?',
+  'languages': 'Quelles langues parlez-vous, et à quel niveau ?',
+  'quality': 'Quelles sont vos principales qualités ?',
+  'motivation': 'Qu’est-ce qui vous motive pour ce stage ?',
+};
+
+bool _isEmpty(Cv cv, String id) => switch (id) {
+  'name' => cv.name.isEmpty,
+  'email' => cv.email.isEmpty,
+  'education' => cv.educations.isEmpty,
+  'skills' => cv.skills.isEmpty,
+  'experience' => cv.experiences.isEmpty,
+  'mission' => cv.experiences.isNotEmpty && cv.experiences.last.missions.isEmpty,
+  'project' => cv.projects.isEmpty,
+  'languages' => cv.languages.isEmpty,
+  'quality' => cv.qualities.isEmpty,
+  _ => cv.motivation.isEmpty,
+};
+
+/// Range une réponse courte (sans mot-clé) dans la rubrique demandée.
+bool _answer(Cv cv, String id, String text) {
+  final t = _cap(text.replaceAll(RegExp(r'[.!]+$'), ''));
+  List<String> items() => t.split(RegExp(r'\s*(?:,|;|\bet\b)\s*')).map(_cap).toList();
+  switch (id) {
+    case 'name' when t.split(' ').length <= 4:
+      cv.name = t.split(' ').map(_cap).join(' ');
+    case 'education':
+      cv.educations.add(Education(degree: 'Formation', school: t));
+    case 'skills':
+      cv.skills.addAll(items());
+    case 'experience' when t.split(' ').length <= 4:
+      cv.experiences.add(Experience(role: 'Stage', company: t));
+    case 'mission' when cv.experiences.isNotEmpty:
+      cv.experiences.last.missions.add(t);
+    case 'project':
+      cv.projects.add(t);
+    case 'languages':
+      cv.languages.addAll(items());
+    case 'quality':
+      cv.qualities.addAll(items());
+    case 'motivation':
+      cv.motivation = t;
+    default:
+      return false;
+  }
   return true;
 }
 
-const Map<String, String> _tech = {
-  'flutter': 'Flutter', 'dart': 'Dart', 'python': 'Python', 'java': 'Java',
-  'javascript': 'JavaScript', 'typescript': 'TypeScript', 'react': 'React',
-  'node': 'Node.js', 'nodejs': 'Node.js', 'php': 'PHP', 'laravel': 'Laravel',
-  'sql': 'SQL', 'mysql': 'MySQL', 'mongodb': 'MongoDB', 'git': 'Git',
-  'github': 'GitHub', 'docker': 'Docker', 'linux': 'Linux', 'html': 'HTML',
-  'css': 'CSS', 'c++': 'C++', 'c#': 'C#', 'kotlin': 'Kotlin',
-  'swift': 'Swift', 'firebase': 'Firebase', 'provider': 'Provider',
-  'pandas': 'Pandas', 'tensorflow': 'TensorFlow', 'figma': 'Figma',
-  'wireshark': 'Wireshark', 'angular': 'Angular', 'vue': 'Vue.js',
-  'excel': 'Excel', 'django': 'Django', 'flask': 'Flask',
-};
-
-const Set<String> _notNames = {
-  'étudiant', 'etudiant', 'ingénieur', 'ingenieur', 'développeur',
-  'developpeur', 'marocain', 'marocaine', 'un', 'une', 'en', 'à', 'et',
-  'je', 'le', 'la', 'de', 'diplômé', 'technicien',
-};
-
-const String _nameTok = r'''[A-ZÀ-Ý0-9][A-Za-zÀ-ÿ0-9&\-]*''';
-
-final RegExp _nameRe = RegExp(
-  r'''(?:[Jj]e m['’]appelle|[Mm]on nom (?:complet )?(?:est|c['’]est)|[Mm]oi c['’]est|[Nn]om\s*:|[Jj]e suis)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ\-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ\-]+){0,2})''',
-);
-final RegExp _nameLowRe = RegExp(
-  r'''(?:je m['’]appelle|mon nom est)\s+([a-zà-ÿ\-]+)''',
-  caseSensitive: false,
-);
-final RegExp _emailRe = RegExp(r'[\w.+\-]+@[\w\-]+\.[\w.\-]+');
-final RegExp _phoneRe = RegExp(r'\+?\d[\d .\-]{8,}\d');
-final RegExp _cityRe = RegExp(
-  r'''(?:[Jj]['’]habite|[Jj]e vis|[Bb]asée?|[Rr]ésid\w+)\s+(?:à|a|au|en)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ\-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ\-]+)?)''',
-);
-
-final RegExp _statusRe = RegExp(
-  r'''je suis\s+(?:un\s+|une\s+|actuellement\s+)?((?:étudiant|etudiant|élève|eleve|ingénieur|ingenieur|développeur|developpeur|diplômé|diplome|technicien)[^.,;\n]*)''',
-  caseSensitive: false,
-);
-final RegExp _cutRe = RegExp(
-  r'''\s+(?:à|au|aux|en|dans|et|chez|depuis|de|a)(?=[\s'’]|$)''',
-  caseSensitive: false,
-);
-
-final RegExp _searchRe = RegExp(
-  r'cherche|recherche|souhaite|voudrais|aimerais|postuler|intéress|interess|objectif|\bvise\b',
-);
-final RegExp _pastRe = RegExp(
-  r'''j['’]ai|ai (?:fait|effectué|effectue|réalisé|realise|travaillé|travaille|été)|ancien|déjà|dernier|précédent''',
-);
-final RegExp _expWordRe = RegExp(
-  r'stage|stagiaire|travaill|alternance|expérience|experience|emploi|\bjob\b|freelance|bénévol|benevol',
-);
-
-final RegExp _companyRe = RegExp(
-  r'(?:[Cc]hez|[Ee]ntreprise|[Ss]ociété|[Ss]ociete)\s+(' +
-      _nameTok +
-      r'(?:\s+' +
-      _nameTok +
-      r'){0,2})',
-);
-final RegExp _companyLowRe = RegExp(r'[Cc]hez\s+([a-zà-ÿ0-9\-]+)');
-const Set<String> _notCompanies = {
-  'un', 'une', 'le', 'la', 'les', 'des', 'mon', 'ma', 'nous', 'eux', 'moi',
-  'lui', 'elle', 'nos', 'ses', 'son', 'sa', 'ce', 'cette', 'mes',
-};
-
-final RegExp _domainRe = RegExp(
-  r'''(?:stage|pfe|alternance|emploi|poste)\s+(?:de\s+\d+\s*(?:mois|semaines?)\s+)?(?:en\s+|dans\s+|d['’]|de\s+|du\s+)([^,.;]+?)(?=\s+(?:chez|à|pendant|durant|pour|depuis)(?=\s)|[,.;]|$)''',
-  caseSensitive: false,
-);
-final RegExp _roleRe = RegExp(
-  r'''(?:en tant qu(?:e|['’])\s*|comme\s+|poste d(?:e|['’])\s*)(?:un\s+|une\s+)?([^,.;]+?)(?=\s+(?:chez|à|pendant|durant|depuis|en|dans)(?=\s)|[,.;]|$)''',
-  caseSensitive: false,
-);
-
-final RegExp _eduRe = RegExp(
-  r'étudi|etudi|ingénieur|ingenieur|filière|filiere|école|ecole|université|universite|licence|master|cycle|diplôm|diplom|bachelor|\bdut\b|\bbts\b|faculté|lycée',
-);
-final RegExp _studyRe = RegExp(
-  r'étudi|etudi|filière|filiere|licence|master|cycle|diplôm|diplom|bachelor|année|annee',
-);
-final RegExp _schoolRe = RegExp(
-  r'''(?<![A-Za-zÀ-ÿ])(?:à|au|aux)\s+(?:l['’]|la\s+|le\s+|les\s+)?([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9\-]*(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9\-]*){0,3})''',
-);
-final RegExp _degreeRe = RegExp(
-  r'cycle ingénieur|cycle ingenieur|ingénieur|ingenieur|licence|master|bachelor|\bdut\b|\bbts\b|doctorat',
-);
-final RegExp _yearRe = RegExp(
-  r'(\d)\s*(?:e|ème|eme|ère|ere|er)?\s*(?:année|annee)',
-);
-final RegExp _fieldRe = RegExp(r'[Ff]ili[èe]re\s+([A-Za-z0-9]+)');
-
-final RegExp _skillListRe = RegExp(
-  r'(?:compétences?|competences?|maîtrise|maitrise|connais|utilise|technologies?|outils?|skills?)(?=[\s:=])\s*(?:principales?|clés|cles)?\s*(?::|=|sont|est)?\s*(.+)',
-  caseSensitive: false,
-);
-final RegExp _projectRe = RegExp(
-  r'(?:projets?\s*(?:de fin d[’' "'" r']études|pfe)?|développé|developpé|réalisé|realisé|créé|conçu|concu)\s*:?\s*(.+)',
-  caseSensitive: false,
-);
-final RegExp _langTriggerRe =
-RegExp(r'langue|parle|maîtris|maitris|courant|niveau|natif|bilingue');
-final RegExp _langRe = RegExp(
-  r'(arabe|français|francais|anglais|espagnol|allemand|italien|amazigh|tamazight)\s*(?:\(?\s*(courant|natif|native|intermédiaire|intermediaire|débutant|debutant|[abc][12]|technique|scolaire)\s*\)?)?',
-  caseSensitive: false,
-);
-
-String _stripLead(String s) {
-  var t = s.trim();
-  final re = RegExp(
-    r'''^(?:(?:bien|très|tres|assez|un peu|en|la|le|les|du|de|des)\s+|[ld]['’])''',
-    caseSensitive: false,
-  );
-  var prev = '';
-  while (prev != t) {
-    prev = t;
-    t = t.replaceFirst(re, '').trim();
-  }
-  return t;
-}
-
-List<String> _companies(String s) {
-  final found = <String>[];
-  for (final m in _companyRe.allMatches(s)) {
-    _addUnique(found, m.group(1)!.trim());
-  }
-  if (found.isEmpty) {
-    for (final m in _companyLowRe.allMatches(s)) {
-      final w = m.group(1)!;
-      if (!_notCompanies.contains(w.toLowerCase())) {
-        _addUnique(found, _cap(w));
-      }
+void _nextQuestion(Cv cv, Update up) {
+  cv.pending = '';
+  for (final q in _questions.entries) {
+    if (_isEmpty(cv, q.key) && cv.asked.add(q.key)) {
+      cv.pending = q.key;
+      up.question = q.value;
+      return;
     }
   }
-  return found;
 }
-
-String? _domainOf(String s) {
-  final d = _domainRe.firstMatch(s)?.group(1)?.trim();
-  if (d == null || d.isEmpty || RegExp(r'^\d').hasMatch(d)) return null;
-  return d;
-}
-
-String _periodOf(String s) {
-  final parts = <String>[];
-  final y = RegExp(r'\b(20\d{2})\b').firstMatch(s)?.group(1);
-  if (y != null) parts.add(y);
-  final d = RegExp(r'(\d+)\s*(mois|semaines?|ans?)', caseSensitive: false)
-      .firstMatch(s);
-  if (d != null) parts.add('${d.group(1)} ${d.group(2)!.toLowerCase()}');
-  return parts.join(', ');
-}
-
-String _roleOf(String s, String l) {
-  final r = _roleRe.firstMatch(s)?.group(1)?.trim();
-  if (r != null && r.isNotEmpty) return _cap(r);
-  var base = 'Expérience';
-  if (l.contains('pfe')) {
-    base = 'Stage PFE';
-  } else if (l.contains('stage') || l.contains('stagiaire')) {
-    base = 'Stage';
-  } else if (l.contains('alternance')) {
-    base = 'Alternance';
-  } else if (l.contains('freelance')) {
-    base = 'Freelance';
-  }
-  final d = _domainOf(s);
-  return d != null ? '$base en $d' : base;
-}
-
-String? _extractName(String text) {
-  for (final m in _nameRe.allMatches(text)) {
-    final n = m.group(1)!.trim();
-    if (_notNames.contains(n.split(' ').first.toLowerCase())) continue;
-    return _titleCase(n);
-  }
-  final low = _nameLowRe.firstMatch(text)?.group(1);
-  if (low != null && !_notNames.contains(low.toLowerCase())) {
-    return _titleCase(low);
-  }
-  return null;
-}
-
-// ---------- Analyse d'un message ----------
 
 Update processMessage(Cv cv, String raw) {
-  final up = Update();
+  final asked = cv.pending;
   final text = raw.trim();
-  final lower = text.toLowerCase();
-
-  // Contact
-  final email = _emailRe.firstMatch(text)?.group(0);
-  if (email != null && cv.email != email) {
-    cv.email = email;
-    up.understood.add('e-mail');
+  final skip = RegExp(r'^(non|passer|rien|aucun|aucune)\b').hasMatch(_norm(text));
+  final command = RegExp(r'\b(retire|enleve|supprime|plus court|plus long|sans projet|avec projet)')
+      .hasMatch(_norm(text));
+  var up = Update();
+  if (asked.isNotEmpty && skip) {
+    up.actions.add('question passée');
+  } else if (!command &&
+      (asked == 'mission' || asked == 'motivation' || asked == 'project') &&
+      _answer(cv, asked, text)) {
+    up.understood.add('réponse ajoutée');
+  } else {
+    up = _parse(cv, text);
+    if (!up.changed && asked.isNotEmpty && _answer(cv, asked, text)) {
+      up.understood.add('réponse ajoutée');
+    }
   }
-  final phone = _phoneRe.firstMatch(text)?.group(0)?.trim();
-  if (phone != null && cv.phone != phone) {
-    cv.phone = phone;
-    up.understood.add('téléphone');
-  }
-  final city = _cityRe.firstMatch(text)?.group(1);
-  if (city != null && cv.city != city) {
-    cv.city = city;
-    up.understood.add('ville : $city');
-  }
-
-  // Nom
-  final name = _extractName(text);
-  if (name != null && cv.name != name) {
-    cv.name = name;
-    up.understood.add('nom : $name');
-  }
-
-  // Phrase par phrase
-  final sentences = text
-      .split(RegExp(r'(?<=[.!?])\s+|\n+'))
-      .where((s) => s.trim().isNotEmpty)
-      .toList();
-  for (final s in sentences) {
-    _readSentence(cv, s, up);
-  }
-
-  // Technologies reconnues n'importe où dans le texte
-  _tech.forEach((key, label) {
-    final re = RegExp(
-      '(?<![A-Za-z0-9+#])${RegExp.escape(key)}(?![A-Za-z0-9+#])',
-      caseSensitive: false,
-    );
-    if (re.hasMatch(lower) && _addUnique(cv.skills, label)) up.skillsAdded++;
-  });
-
-  if (up.skillsAdded > 0) {
-    up.understood.add('${up.skillsAdded} compétence(s)');
-  }
-  if (up.projectsAdded > 0) {
-    up.understood.add('${up.projectsAdded} projet(s)');
-  }
-  if (up.languagesAdded > 0) up.understood.add('langues');
-
-  _readCommands(cv, lower, up);
-
-  _computeMissing(cv, up);
+  if (up.changed) _nextQuestion(cv, up);
   return up;
 }
 
-void _readSentence(Cv cv, String s, Update up) {
-  final l = s.toLowerCase();
-  final searching = _searchRe.hasMatch(l);
-  final past = _pastRe.hasMatch(l);
-  final companies = _companies(s);
-  final isExperience =
-      _expWordRe.hasMatch(l) && companies.isNotEmpty && (!searching || past);
-
-  // Statut : « je suis étudiant ingénieur ... »
-  final st = _statusRe.firstMatch(s)?.group(1);
-  if (st != null) {
-    var t = st.trim();
-    final cut = _cutRe.firstMatch(t);
-    if (cut != null) t = t.substring(0, cut.start);
-    t = _cap(t.trim());
-    if (t.isNotEmpty && cv.title != t) {
-      cv.title = t;
-      up.understood.add('statut : $t');
-    }
-  }
-
-  // Objectif : « je cherche un stage de 2 mois en ... »
-  if (searching) {
-    final kindMatch =
-    RegExp(r'(stage|pfe|alternance|emploi|poste)').firstMatch(l);
-    if (kindMatch != null) {
-      final kind = kindMatch.group(1)!;
-      final article = kind == 'alternance' ? 'une' : 'un';
-      final label = kind == 'pfe' ? 'PFE' : kind;
-      final dur = RegExp(r'(\d+)\s*(mois|semaines?)').firstMatch(l);
-      final domain = _domainOf(s);
-      final obj = StringBuffer('Recherche $article $label');
-      if (dur != null) obj.write(' de ${dur.group(1)} ${dur.group(2)}');
-      if (domain != null) obj.write(' en $domain');
-      if (cv.objective != obj.toString()) {
-        cv.objective = obj.toString();
-        up.understood.add('objectif : ${cv.objective.toLowerCase()}');
-      }
-    }
-  }
-
-  // Formation
-  if (_eduRe.hasMatch(l) && !isExperience) {
-    final school = _schoolRe.firstMatch(s)?.group(1)?.trim();
-    final degreeRaw = _degreeRe.firstMatch(l)?.group(0);
-    if (school != null || (degreeRaw != null && _studyRe.hasMatch(l))) {
-      var degree = 'Formation';
-      if (degreeRaw != null) {
-        degree = degreeRaw.contains('ing')
-            ? 'Cycle ingénieur'
-            : (degreeRaw == 'dut' || degreeRaw == 'bts')
-            ? degreeRaw.toUpperCase()
-            : _cap(degreeRaw);
-      }
-      final details = <String>[];
-      final y = _yearRe.firstMatch(l)?.group(1);
-      if (y != null) details.add('${y}e année');
-      final f = _fieldRe.firstMatch(s)?.group(1);
-      if (f != null) details.add('filière $f');
-
-      final exists = cv.educations.any((e) =>
-      e.school.toLowerCase() == (school ?? '').toLowerCase() &&
-          e.degree == degree);
-      if (!exists) {
-        cv.educations.add(Education(
-          degree: degree,
-          school: school ?? '',
-          detail: details.join(', '),
-        ));
-        up.understood.add('formation${school != null ? ' : $school' : ''}');
-      }
-    }
-  }
-
-  // Expérience : « j'ai fait un stage chez ... »
-  if (isExperience) {
-    final role = _roleOf(s, l);
-    final period = _periodOf(s);
-    for (final c in companies) {
-      final exists = cv.experiences
-          .any((e) => e.company.toLowerCase() == c.toLowerCase());
-      if (!exists) {
-        cv.experiences
-            .add(Experience(role: role, company: c, period: period));
-        up.understood.add('expérience chez $c');
-      }
-    }
-  }
-
-  // Liste de compétences : « mes compétences : A, B et C »
-  final skillPart = _skillListRe.firstMatch(s)?.group(1);
-  if (skillPart != null) {
-    for (final raw in skillPart.split(RegExp(r'\s*(?:,|;|/|\bet\b|\bou\b)\s*'))) {
-      final t = _stripLead(raw.replaceAll(RegExp(r'[.!?]+$'), ''));
-      if (t.isEmpty || t.length > 28 || t.split(RegExp(r'\s+')).length > 3) {
-        continue;
-      }
-      final label = _tech[t.toLowerCase()] ?? _cap(t);
-      if (_addUnique(cv.skills, label)) up.skillsAdded++;
-    }
-  }
-
-  // Projets
-  if (!isExperience || l.contains('projet')) {
-    final rest = _projectRe.firstMatch(s)?.group(1);
-    if (rest != null) {
-      var p = _stripLead(rest.replaceAll(RegExp(r'[.!?]+$'), ''));
-      if (p.length > 140) p = p.substring(0, 140);
-      if (p.length >= 6 && _addUnique(cv.projects, _cap(p))) {
-        up.projectsAdded++;
-      }
-    }
-  }
-
-  // Langues
-  if (_langTriggerRe.hasMatch(l)) {
-    for (final m in _langRe.allMatches(s)) {
-      var lang = m.group(1)!.toLowerCase();
-      if (lang == 'francais') lang = 'français';
-      var label = _cap(lang);
-      final level = m.group(2);
-      if (level != null) {
-        label += ' (${RegExp(r'^[abc][12]$', caseSensitive: false).hasMatch(level) ? level.toUpperCase() : level.toLowerCase()})';
-      }
-      if (_addUnique(cv.languages, label)) up.languagesAdded++;
-    }
-  }
+/// « supprime les langues », « enlève la rubrique loisirs »...
+Update? _removeSection(Cv cv, String raw) {
+  final m = RegExp(
+      r"\b(?:supprime[rz]?|enleve[rz]?|retire[rz]?|efface[rz]?) (?:(?:la|les|le|mes|ma|mon|toutes?|rubrique|section|partie) |l')*(competences|langues|qualites|certifications?|activites|vie associative|loisirs|centres? d'interets?|formations?|experiences?|stages?|projets?|motivation|objectif)\b")
+      .firstMatch(_norm(raw.replaceAll('’', "'")));
+  if (m == null) return null;
+  final word = m[1]!;
+  final sections = <String, (String, void Function())>{
+    'compet': ('skills', cv.skills.clear),
+    'langue': ('languages', cv.languages.clear),
+    'qualit': ('quality', cv.qualities.clear),
+    'certif': ('certs', cv.certifications.clear),
+    'activi': ('activities', cv.activities.clear),
+    'vie as': ('activities', cv.activities.clear),
+    'loisir': ('interests', cv.interests.clear),
+    'centre': ('interests', cv.interests.clear),
+    'format': ('education', cv.educations.clear),
+    'experi': ('experience', cv.experiences.clear),
+    'stage': ('experience', cv.experiences.clear),
+    'projet': ('project', cv.projects.clear),
+    'motiva': ('motivation', () => cv.motivation = ''),
+    'object': ('objective', () => cv.objective = ''),
+  };
+  final found = sections.entries.firstWhere((e) => word.startsWith(e.key)).value;
+  found.$2();
+  cv.asked.add(found.$1); // ne pas reposer la question
+  return Update()..actions.add('rubrique « $word » supprimée');
 }
 
-void _readCommands(Cv cv, String lower, Update up) {
-  if (RegExp(r'plus court|raccourci|résumé court|resume court')
-      .hasMatch(lower)) {
+Update _parse(Cv cv, String raw) {
+  final removed = _removeSection(cv, raw);
+  if (removed != null) return removed;
+
+  final up = Update();
+  final text = _fixTypos(raw.trim().replaceAll('’', "'"));
+  final lower = _norm(text);
+
+  void setValue(String label, String? v, String old, void Function(String) save) {
+    if (v == null || v == old) return;
+    save(v);
+    up.understood.add('$label : $v');
+  }
+
+  bool addTo(List<String> list, String v) {
+    if (v.isEmpty || list.any((e) => _norm(e) == _norm(v))) return false;
+    list.add(v);
+    return true;
+  }
+
+  setValue('e-mail', RegExp(r'[\w.+\-]+@[\w\-]+(\.[\w\-]+)+').firstMatch(text)?[0],
+      cv.email, (v) => cv.email = v);
+  setValue('téléphone', RegExp(r'(\+212|\b0)[ .\-]?[5-7]([ .\-]?\d){8}').firstMatch(text)?[0],
+      cv.phone, (v) => cv.phone = v);
+
+  setValue('lien', RegExp(r'(github|linkedin)\.com/[\w\-/]+').firstMatch(text)?[0],
+      cv.link, (v) => cv.link = v);
+
+  // Listes libres : « mes qualités sont ... », « j'aime ... ».
+  void addItems(List<String> list, String label, String? found) {
+    var added = false;
+    for (final x in (found ?? '').replaceAll(RegExp(r'\s*(github|linkedin)\.com\S*'), '').split(RegExp(r'\s*(?:,|\bet\b)\s*'))) {
+      if (x.length > 2 && addTo(list, _cap(x))) added = true;
+    }
+    if (added) up.understood.add(label);
+  }
+
+  var lastKind = '', lastPart = '';
+
+  final skillsBefore = cv.skills.length;
+  final projectsBefore = cv.projects.length;
+  final langsBefore = cv.languages.length;
+  final isRemoval = RegExp(r'\b(retire|enleve|supprime)').hasMatch(lower);
+
+  for (final (kind, s) in _segments(text)) {
+    final n = _norm(s);
+    // « stage chez X où j'ai ... » : c'est une mission de ce stage.
+    final isMission = kind == 'project' &&
+        lastKind == 'exp' &&
+        RegExp(r'\bou$').hasMatch(_norm(lastPart));
+    lastKind = kind;
+    lastPart = s;
+    if (isMission && cv.experiences.isNotEmpty) {
+      final m = s.replaceFirst(RegExp(r"^j'ai (aussi )?", caseSensitive: false), '');
+      if (addTo(cv.experiences.last.missions, _cap(m))) up.understood.add('mission');
+      continue;
+    }
+    switch (kind) {
+      case 'quality':
+        addItems(cv.qualities, 'qualités',
+            _grab(s, r"(?:qualites|soft skills)\s*(?::|sont)?\s*(.+)"));
+      case 'cert':
+        addItems(cv.certifications, 'certification',
+            _grab(s, r"(?:certifications?|certifie)\s*(?::|en |est |sont )?\s*(.+)"));
+      case 'activity':
+        final a = s.replaceFirst(RegExp(r'^(je suis |mes activités ?:? ?)', caseSensitive: false), '');
+        if (a.length > 8 && addTo(cv.activities, _cap(a))) up.understood.add('activité');
+      case 'interest':
+        addItems(cv.interests, 'loisirs', _grab(s,
+            r"(?:j'aime|loisirs|interets?|passionnee? (?:de|par))\s*(?::|sont)?\s*(.+)"));
+      case 'name':
+        final v = _grab(s,
+            r"(?:ap+el+e|nom est|moi c'est|name is|nom ?:)\s+((?:(?!(?:et|je|j'|etudiant)\b)[a-z\-]+ ?){1,3})");
+        setValue('nom', v?.split(' ').map(_cap).join(' '), cv.name, (x) => cv.name = x);
+      case 'study':
+        final title = _grab(s,
+            r"((?:eleve[- ]?ingenieur|etudiante?|ingenieur|developpeu(?:r|se)|technicien(?:ne)?|laureate?)(?: (?:ingenieur|en (?!\d)[a-z]+(?: [a-z]+)?(?= a\b| au\b|,|$)))?)");
+        if (title != null) {
+          final nice = _cap(title).replaceAll('ingenieur', 'ingénieur').replaceAll('Etudiant', 'Étudiant');
+          setValue('statut', nice, cv.title, (x) => cv.title = x);
+        }
+        var school = _grab(s,
+            r"\b(eniad|ensias|ensa[a-z]*|emsi|emi|fst|fsdm|inpt|um6p|ofppt|est)\b(?! (?:un|une|en)\b)")?.toUpperCase();
+        school ??= _grab(s, r"(?:\ba l'|\ba la |\bau |\ba )((?:universite|ecole|faculte|institut|lycee)[a-z '\-]*?)" + _stop);
+        final year = RegExp(r'(\d)\s*(?:e|eme|ere|er)?\s*annee').firstMatch(n)?[1];
+        if (school != null || year != null) {
+          final degree = n.contains('licence')
+              ? 'Licence'
+              : n.contains('master')
+              ? 'Master'
+              : n.contains('ingenieur')
+              ? 'Cycle ingénieur'
+              : 'Formation';
+          if (!cv.educations.any((e) => e.school == (school ?? ''))) {
+            cv.educations.add(Education(
+                degree: degree,
+                school: school ?? '',
+                detail: year == null ? '' : '${year}e année'));
+            up.understood.add('formation');
+          }
+        }
+      case 'exp':
+        final company = _grab(s,
+            r"(?:\bchez |\bsociete |\bentreprise |\bau sein de |\bstage a )([a-z0-9&\-]+(?: [a-z0-9&\-]+){0,2}?)" + _stop);
+        if (company == null) break;
+        final name = _cap(company);
+        final d = RegExp(r'(\d+)\s*(mois|semaines?)').firstMatch(n);
+        final domain = _grab(s,
+            r"(?:stage|alternance)(?: de \d+ \w+)? (?:en |de )((?!\d)[a-z ]+?)(?= chez| a | au | pendant|,|$)");
+        if (!cv.experiences.any((e) => _norm(e.company) == _norm(name))) {
+          final base = n.contains('alternance') ? 'Alternance' : n.contains('stage') ? 'Stage' : 'Poste';
+          cv.experiences.add(Experience(
+              role: domain == null ? base : '$base en $domain',
+              company: name,
+              period: d == null ? '' : '${d[1]} ${d[2]}'));
+          up.understood.add('expérience chez $name');
+        }
+      case 'goal':
+        final wanted = _grab(s,
+            r"(?:cherche|veux|souhaite|aimerais|recherche d(?:e |'))\s*(?:(?:faire|trouver|effectuer) )?(.+)");
+        if (wanted != null) {
+          setValue('objectif', 'Recherche $wanted', cv.objective, (x) => cv.objective = x);
+        }
+      case 'skills':
+        final list = _grab(s,
+            r"(?:competences?(?: techniques?)?|maitrise|connais|sais|utilise|skills)\s*(?::|sont|est)?\s*(.+)");
+        for (var item in (list ?? '').split(RegExp(r'\s*(?:,|/|\bet\b)\s*'))) {
+          item = item.replaceFirst(RegExp(r"^(?:(?:bien|aussi|utiliser|coder|programmer|en|le|la|les|du|de)\s+|l')+", caseSensitive: false), '').trim();
+          final words = item.split(' ');
+          // « flutter dart » sans virgule : deux technologies.
+          final parts = words.every((w) => _tech.containsKey(_norm(w))) ? words : [item];
+          for (final p in parts) {
+            if (p.isNotEmpty && p.split(' ').length <= 3 && !isRemoval) {
+              addTo(cv.skills, _tech[_norm(p)] ?? _cap(p));
+            }
+          }
+        }
+      case 'project':
+        var p = _grab(s, r"(?:developpe|cree|realise|concu|code|projets? ?:?)\s*:?\s*(.+)");
+        p = p?.replaceFirst(RegExp(r'^(est|:)\s+'), '');
+        if (p != null && p.length >= 6 && !isRemoval) addTo(cv.projects, _cap(p));
+      case 'home':
+        final city = _grab(s, r"(?:habite|vis|reside)\s+(?:a |au |en )?([a-z\-]+)");
+        if (city != null) setValue('ville', _cap(city), cv.city, (x) => cv.city = x);
+    }
+  }
+
+  // Technologies et langues : reconnues partout dans le message.
+  if (!isRemoval) {
+    for (final e in _tech.entries) {
+      final re = RegExp('(?<![a-z0-9+#.@/])${RegExp.escape(e.key)}(?![a-z0-9+#@])');
+      if (re.hasMatch(lower.replaceAll(RegExp(r'\S+\.com\S*'), ''))) addTo(cv.skills, e.value);
+    }
+    final langs = RegExp(
+        r'\b(arabe|francais|anglais|espagnol|allemand|amazigh)\b(?:\s*\(?\s*(courant|natif|maternel(?:le)?|intermediaire|debutant|[abc][12])\b)?');
+    for (final m in langs.allMatches(lower)) {
+      final name = m[1] == 'francais' ? 'Français' : _cap(m[1]!);
+      if (cv.languages.any((l) => l.startsWith(name))) continue;
+      cv.languages.add(m[2] == null ? name : '$name (${m[2]!.length == 2 ? m[2]!.toUpperCase() : m[2]})');
+    }
+  }
+
+  if (cv.skills.length > skillsBefore) up.understood.add('${cv.skills.length - skillsBefore} compétence(s)');
+  if (cv.projects.length > projectsBefore) up.understood.add('projet');
+  if (cv.languages.length > langsBefore) up.understood.add('langues');
+
+  _commands(cv, lower, up, isRemoval);
+  _missing(cv, up);
+  return up;
+}
+
+void _commands(Cv cv, String lower, Update up, bool isRemoval) {
+  if (RegExp(r'plus court|raccourci|resume court').hasMatch(lower)) {
     cv.shortSummary = true;
     up.actions.add('résumé raccourci');
   }
-  if (RegExp(r'résumé complet|resume complet|plus long|résumé détaillé')
-      .hasMatch(lower)) {
+  if (RegExp(r'resume complet|plus long|resume detaille').hasMatch(lower)) {
     cv.shortSummary = false;
     up.actions.add('résumé complet');
   }
-  if (RegExp(r'sans projets?|supprime les projets?|masque les projets?|enlève les projets?')
-      .hasMatch(lower)) {
+  if (RegExp(r'sans projets?|(supprime|masque|enleve|retire) les projets?').hasMatch(lower)) {
     cv.showProjects = false;
     up.actions.add('projets masqués');
-  } else if (RegExp(r'avec projets?|affiche les projets?|ajoute les projets?|remets les projets?')
-      .hasMatch(lower)) {
+  } else if (RegExp(r'(avec|affiche les|remets les) projets?').hasMatch(lower)) {
     cv.showProjects = true;
     up.actions.add('projets affichés');
   }
-
-  const skip = {'les', 'la', 'le', 'mon', 'ma', 'mes', 'un', 'une', 'des', 'tous', 'l'};
-
-  final add = RegExp(r'ajoute\s+(?:la compétence\s+)?([\w+#.]+)').firstMatch(lower);
-  if (add != null && !skip.contains(add.group(1))) {
-    final k = add.group(1)!;
-    final label = _tech[k] ?? _cap(k);
-    if (_addUnique(cv.skills, label)) up.actions.add('compétence « $label » ajoutée');
-  }
-
-  final rem = RegExp(r'(?:retire|enlève|enleve|supprime|enlever)\s+(?:la compétence\s+)?([\w+#.]+)')
-      .firstMatch(lower);
-  if (rem != null && !skip.contains(rem.group(1))) {
-    final k = rem.group(1)!;
+  if (isRemoval) {
     final before = cv.skills.length;
-    cv.skills.removeWhere((s) => s.toLowerCase() == k);
-    if (cv.skills.length < before) up.actions.add('compétence « $k » retirée');
+    cv.skills.removeWhere((s) =>
+        RegExp('(?<![a-z0-9])${RegExp.escape(_norm(s))}(?![a-z0-9+#])').hasMatch(lower));
+    if (cv.skills.length < before) up.actions.add('compétence retirée');
   }
 }
 
-void _computeMissing(Cv cv, Update up) {
-  final missing = <String>[];
-  String? hint;
-  void need(bool cond, String label, String example) {
-    if (!cond) return;
-    missing.add(label);
-    hint ??= example;
-  }
-
-  need(cv.name.isEmpty, 'votre nom', "Je m'appelle Prénom Nom");
-  need(cv.objective.isEmpty, 'le stage recherché',
-      'Je cherche un stage de 2 mois en développement mobile');
-  need(cv.educations.isEmpty, 'votre formation',
-      "Je suis étudiant ingénieur en 4e année à l'ENIAD");
-  need(cv.skills.isEmpty, 'vos compétences',
-      'Mes compétences : Flutter, Dart, Git');
-  need(cv.experiences.isEmpty, 'une expérience',
-      "J'ai fait un stage chez Orange pendant 2 mois");
-  need(cv.projects.isEmpty, 'un projet',
-      "J'ai développé une application de suivi de stages");
-
-  up.missing = missing.take(3).toList();
-  up.hint = hint;
+void _missing(Cv cv, Update up) {
+  final needs = <(bool, String, String)>[
+    (cv.name.isEmpty, 'votre nom', "je m'appelle Sara Amrani"),
+    (cv.objective.isEmpty, 'le stage recherché', 'je cherche un PFE en mobile'),
+    (cv.educations.isEmpty, 'votre formation', "étudiante en 4e année à l'ENIAD"),
+    (cv.skills.isEmpty, 'vos compétences', 'je maîtrise Flutter et Git'),
+    (cv.experiences.isEmpty, 'une expérience', "j'ai fait un stage chez Orange"),
+    (cv.projects.isEmpty, 'un projet', "j'ai développé une application de stages"),
+  ].where((n) => n.$1).take(3).toList();
+  up.missing = [for (final n in needs) n.$2];
+  up.hint = needs.isEmpty ? null : needs.first.$3;
 }

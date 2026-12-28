@@ -1,107 +1,66 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
+import '../app_theme.dart';
+import '../widgets/lagune.dart';
 import '../models/certification.dart';
 import '../providers/auth_provider.dart';
 import '../providers/certifications_provider.dart';
 import 'certification_quiz_screen.dart';
 import 'my_certificates_screen.dart';
 
-const _ink = Color(0xff152445);
-const _muted = Color(0xff607099);
-const _teal = Color(0xff087b8b);
-const _mist = Color(0xffedf2f8);
-
 class CertificationsScreen extends StatelessWidget {
   const CertificationsScreen({super.key});
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CertificationsProvider>();
+    final user = context.watch<AuthProvider>().currentUser;
+    final count = user == null ? 0 : provider.certificatesFor(user.id).length;
+    final pad = Lagune.inset(context);
+
     return Scaffold(
-      backgroundColor: _mist,
-      body: provider.loading
+      body: SafeArea(
+        bottom: false,
+        child: provider.loading
           ? const Center(child: CircularProgressIndicator())
           : provider.error != null
           ? Center(child: Text(provider.error!))
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+              padding: EdgeInsets.fromLTRB(pad, 22, pad, 28),
               children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Certifications',
-                        style: TextStyle(
-                          color: _ink,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    IconButton.filledTonal(
-                      tooltip: 'Mes certificats',
-                      icon: const Icon(Icons.workspace_premium_outlined),
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const MyCertificatesScreen(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Valide tes compétences avec un quiz.',
-                  style: TextStyle(color: _muted, fontSize: 14),
-                ),
+                const Text('Certifications', style: Lagune.heading),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: _ink,
-                    borderRadius: BorderRadius.circular(20),
+                FilledButton.tonal(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const MyCertificatesScreen(),
+                    ),
                   ),
-                  child: const Row(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Lagune.mint,
+                    foregroundColor: Lagune.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      Icon(
-                        Icons.workspace_premium_rounded,
-                        color: Color(0xffa9e0e4),
-                        size: 30,
-                      ),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Fais reconnaître tes acquis',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Réussis un test pour obtenir ton certificat PDF.',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      const Icon(Icons.workspace_premium_outlined, size: 21),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text('Mes certificats ($count)')),
+                      const Icon(Icons.chevron_right_rounded, size: 19),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 24),
+                const Text('Quiz disponibles', style: Lagune.title),
+                const SizedBox(height: 12),
                 ...provider.certifications.map(
                   (c) => _CertificationCard(certification: c),
                 ),
               ],
             ),
+      ),
     );
   }
 }
@@ -117,88 +76,98 @@ class _CertificationCard extends StatelessWidget {
         ? 0
         : p.attemptsFor(certification.id, user.id);
     final disabled = attempts >= certification.maxAttempts;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xffdce4f1)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              certification.title,
-              style: const TextStyle(
-                color: _ink,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              certification.description,
-              style: const TextStyle(color: _muted, height: 1.4),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                _InfoChip(
-                  icon: Icons.signal_cellular_alt_rounded,
-                  label: certification.difficulty,
-                ),
-                _InfoChip(
-                  icon: Icons.schedule_rounded,
-                  label: '${certification.durationMinutes} min',
-                ),
-                _InfoChip(
-                  icon: Icons.check_circle_outline_rounded,
-                  label: '${certification.passingScore}% requis',
-                ),
-              ],
-            ),
-            Text(
-              'Compétences : ${certification.skills.join(' • ')}',
-              style: const TextStyle(color: _muted, fontSize: 13),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.replay_rounded, size: 17, color: _teal),
-                const SizedBox(width: 5),
-                Text(
-                  'Tentatives : $attempts/${certification.maxAttempts}',
-                  style: const TextStyle(
-                    color: _ink,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                onPressed: disabled
-                    ? null
-                    : () => _start(context, certification),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _teal,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  disabled ? 'Limite atteinte' : 'Voir et passer le quiz',
-                ),
-              ),
-            ),
+    final java = certification.id == 'java-basic';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 15),
+      padding: const EdgeInsets.all(17),
+      decoration: Lagune.panel().copyWith(
+        gradient: LinearGradient(
+          colors: [
+            java ? const Color(0xfffff6e9) : const Color(0xffe4f6f3),
+            Colors.white,
           ],
+          begin: Alignment.topLeft,
+          end: Alignment.center,
         ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 23,
+                backgroundColor: java ? const Color(0xffffead9) : Lagune.mint,
+                child: Icon(
+                  java ? Icons.coffee_outlined : Icons.layers_outlined,
+                  color: java ? const Color(0xffb34b1c) : Lagune.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      certification.difficulty.toUpperCase(),
+                      style: Lagune.eyebrow,
+                    ),
+                    Text(
+                      certification.title,
+                      style: Lagune.title.copyWith(fontSize: 18),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(certification.description, style: Lagune.text),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 7,
+            children: [
+              BadgeLabel(
+                '${certification.durationMinutes} min',
+                icon: Icons.timer_outlined,
+              ),
+              BadgeLabel('${certification.questions.length} questions'),
+              BadgeLabel('Seuil ${certification.passingScore} %'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(certification.skills.join('  ·  '), style: Lagune.caption),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < certification.maxAttempts; i++)
+                Container(
+                  width: 16,
+                  height: 5,
+                  margin: const EdgeInsets.only(right: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(5),
+                    color: i < attempts ? Lagune.primary : Lagune.line,
+                  ),
+                ),
+              const SizedBox(width: 5),
+              Text(
+                '$attempts / ${certification.maxAttempts} essais',
+                style: Lagune.caption,
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          OutlinedButton.icon(
+            onPressed: disabled ? null : () => _start(context, certification),
+            iconAlignment: IconAlignment.end,
+            icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+            label: Text(
+              disabled ? 'Limite atteinte' : 'Voir et passer le quiz',
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -209,6 +178,8 @@ class _CertificationCard extends StatelessWidget {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
+        scrollable: true,
+        icon: const Icon(Icons.school_outlined, size: 32),
         title: Text(c.title),
         content: Text(
           '${c.description}\n\n${c.questions.length} questions • ${c.durationMinutes} minutes • ${c.passingScore}% requis\n\nCompétences : ${c.skills.join(', ')}',
@@ -238,34 +209,4 @@ class _CertificationCard extends StatelessWidget {
       );
     }
   }
-}
-
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _InfoChip({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-    decoration: BoxDecoration(
-      color: const Color(0xffedf2f8),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: _teal),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            color: _ink,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    ),
-  );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:stageconnect/app_theme.dart';
 
 class EmptyState extends StatelessWidget {
   final String title;
@@ -18,52 +19,30 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xff152445);
-    const muted = Color(0xff607099);
-    const teal = Color(0xff087b8b);
-    const line = Color(0xffdce4f1);
-    const tint = Color(0xffddf2f4);
-
-    return Column(
+    return SingleChildScrollView(
+    child : Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         CircleAvatar(
-          radius: 36,
-          backgroundColor: tint,
-          child: Icon(icon, color: teal, size: 34),
+          radius: 37,
+          backgroundColor: Lagune.mint,
+          child: Icon(icon, color: Lagune.primary, size: 34),
         ),
-        const SizedBox(height: 14),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: ink,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 6),
+        if (title.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(title, textAlign: TextAlign.center, style: Lagune.title),
+        ],
+        const SizedBox(height: 8),
         Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: muted),
+          style: Lagune.text,
         ),
         if (buttonLabel != null && onPressed != null) ...[
-          const SizedBox(height: 16),
-          OutlinedButton(
-            onPressed: onPressed,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: teal,
-              side: const BorderSide(color: line),
-              backgroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(buttonLabel!),
-          ),
+          const SizedBox(height: 18),
+          OutlinedButton(onPressed: onPressed, child: Text(buttonLabel!)),
         ],
       ],
-    );
+    ));
   }
 }
