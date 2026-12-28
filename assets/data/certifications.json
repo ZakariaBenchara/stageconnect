@@ -1,0 +1,36 @@
+[
+  {
+    "id": "java-basic",
+    "title": "Java Fundamentals",
+    "description": "Validez les bases du langage Java et de la programmation orientée objet.",
+    "difficulty": "Débutant",
+    "duration": 10,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "skills": ["Java", "Programmation orientée objet"],
+    "questions": [
+      {"id": 1, "type": "single_choice", "question": "Quel mot-clé déclare une classe Java ?", "options": ["class", "new", "static", "void"], "correctAnswer": "class"},
+      {"id": 2, "type": "multiple_choice", "question": "Quels éléments sont des types primitifs Java ?", "options": ["int", "String", "boolean", "ArrayList"], "correctAnswers": ["int", "boolean"]},
+      {"id": 3, "type": "true_false", "question": "Java distingue les majuscules et minuscules.", "options": ["Vrai", "Faux"], "correctAnswer": "Vrai"},
+      {"id": 4, "type": "single_choice", "question": "Quel mot-clé crée une instance ?", "options": ["class", "new", "this", "import"], "correctAnswer": "new"},
+      {"id": 5, "type": "multiple_choice", "question": "Quels modificateurs peuvent limiter l'accès à un membre ?", "options": ["private", "protected", "public", "package"], "correctAnswers": ["private", "protected"]}
+    ]
+  },
+  {
+    "id": "flutter-basics",
+    "title": "Flutter Essentials",
+    "description": "Évaluez vos connaissances des widgets et des bases de Flutter.",
+    "difficulty": "Débutant",
+    "duration": 10,
+    "passingScore": 70,
+    "maxAttempts": 3,
+    "skills": ["Flutter", "Dart", "UI mobile"],
+    "questions": [
+      {"id": 1, "type": "single_choice", "question": "Quel widget organise ses enfants verticalement ?", "options": ["Row", "Column", "Stack", "Wrap"], "correctAnswer": "Column"},
+      {"id": 2, "type": "multiple_choice", "question": "Quels widgets sont sans état mutable ?", "options": ["StatelessWidget", "StatefulWidget", "Text", "State"], "correctAnswers": ["StatelessWidget", "Text"]},
+      {"id": 3, "type": "true_false", "question": "Dart est le langage utilisé pour écrire une application Flutter.", "options": ["Vrai", "Faux"], "correctAnswer": "Vrai"},
+      {"id": 4, "type": "single_choice", "question": "Quelle méthode construit l'interface d'un widget ?", "options": ["render()", "build()", "layout()", "draw()"], "correctAnswer": "build()"},
+      {"id": 5, "type": "multiple_choice", "question": "Quels widgets servent souvent à structurer une page ?", "options": ["Scaffold", "AppBar", "List", "Column"], "correctAnswers": ["Scaffold", "AppBar", "Column"]}
+    ]
+  }
+]

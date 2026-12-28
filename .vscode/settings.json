@@ -1,0 +1,8 @@
+{
+  "github.copilot.enable": {
+    "*": false,
+    "dart": false,
+    "plaintext": false,
+    "markdown": false
+  }
+}

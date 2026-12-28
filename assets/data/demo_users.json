@@ -1,0 +1,16 @@
+[
+  {
+    "id": "candidate-1",
+    "email": "candidat@stageconnect.demo",
+    "password": "demo123",
+    "role": "candidate",
+    "name": "tariq Benali"
+  },
+  {
+    "id": "company-1",
+    "email": "entreprise@stageconnect.demo",
+    "password": "demo123",
+    "role": "company",
+    "name": "Tech Maroc"
+  }
+]
